@@ -9,7 +9,7 @@ const { MESSAGE, STATUSES } = require("../common/constants");
 
 const requireWorkspaceContext = asyncHandler(async (req, res, next) => {
   if (!req.params.slug) {
-    throw Boom.badRequest("Workspace slug is required");
+    throw Boom.forbidden(MESSAGE.error.auth.forbidden);
   }
 
   const workspace = await workspaceValidation.throwErrorIfWorkspaceSlugDoesNotExist(req.params.slug);

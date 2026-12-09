@@ -1,9 +1,13 @@
 const Boom = require("@hapi/boom");
+const asyncHandler = require("express-async-handler");
+
+// repositories
+const membershipReposotory = require("../modules/membership/membership.repository");
 
 // Constants
-const { MESSAGE, PLATFORM_ROLES, WORKSPACE_ROLES, PERMISSIONS } = require("../common/constants");
+const { MESSAGE, PLATFORM_ROLES, PERMISSIONS } = require("../common/constants");
 
-const requireWorkspaceAccess = (req, res, next) => {
+const requireWorkspaceAccess = asyncHandler(async (req, res, next) => {
   const { user, workspace } = req.context;
 
   if (!user || !workspace) {
@@ -11,7 +15,7 @@ const requireWorkspaceAccess = (req, res, next) => {
   }
 
   if (user.role === PLATFORM_ROLES.SUPER_ADMIN) {
-    req.context.workspaceAccess = {
+    req.context.access = {
       role: PLATFORM_ROLES.SUPER_ADMIN,
       permissions: PERMISSIONS.SUPER_ADMIN,
     };
@@ -19,26 +23,17 @@ const requireWorkspaceAccess = (req, res, next) => {
     return next();
   }
 
-  if (String(workspace?.user?._id) === String(user?._id)) {
-    req.context.workspaceAccess = {
-      role: WORKSPACE_ROLES.OWNER,
-      permissions: PERMISSIONS.OWNER,
-    };
-
-    return next();
-  }
-
-  const agent = workspace?.agents.find((agent) => String(agent?.user?._id) === String(user?._id));
-  if (agent) {
-    req.context.workspaceAccess = {
-      role: agent?.role,
-      permissions: PERMISSIONS[agent?.role?.toUpperCase()],
+  const member = await membershipReposotory.getMembershipByuserIdAndWorkspaceId(String(user?._id), String(workspace?._id));
+  if (member) {
+    req.context.access = {
+      role: member?.role,
+      permissions: PERMISSIONS[member?.role?.toUpperCase()],
     };
 
     return next();
   }
 
   throw Boom.forbidden(MESSAGE.error.auth.forbidden);
-};
+});
 
 module.exports = requireWorkspaceAccess;

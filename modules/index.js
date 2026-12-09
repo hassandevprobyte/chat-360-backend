@@ -7,17 +7,17 @@ const { authLimiter, publicLimiter } = require("../middleware/rateLimiter");
 const checkPermissions = require("../middleware/checkPermissions");
 const protect = require("../middleware/authMiddleware");
 const queryFilters = require("../middleware/queryFilters");
-const requireSuperAdminAccess = require("../middleware/requireSuperAdminAccess");
 const requireWorkspaceContext = require("../middleware/requireWorkspaceContext");
 const requireWorkspaceAccess = require("../middleware/requireWorkspaceAccess");
+const requirePlatformAccess = require("../middleware/requirePlatformAccess");
 
 // Constants
 const { MODELS } = require("../common/constants");
 
 // Admin routes
-const adminRoutes = [
+const platformRoutes = [
   { path: "/users", resource: MODELS.USER, route: require("./user/user.route") },
-  { path: "/workspaces", resource: MODELS.WORKSPACE, route: require("./workspace/workspace.admin.route") },
+  { path: "/workspaces", resource: MODELS.WORKSPACE, route: require("./workspace/workspace.route") },
 ];
 
 // Workspace routes
@@ -61,8 +61,7 @@ const registerRoutes = (routes, { permissions = false } = {}) => {
 };
 
 router.use("/auth", authLimiter, require("./auth/auth.route"));
-router.use("/admin", protect, requireSuperAdminAccess, registerRoutes(adminRoutes));
-router.use("/admin/:slug", protect, requireSuperAdminAccess, requireWorkspaceContext, requireWorkspaceAccess, registerRoutes(workspaceRoutes, { permissions: true }));
+router.use("/", protect, requirePlatformAccess, registerRoutes(platformRoutes, { permissions: true }));
 router.use("/:slug", protect, requireWorkspaceContext, requireWorkspaceAccess, registerRoutes(workspaceRoutes, { permissions: true }));
 router.use("/public", publicLimiter, require("./public/public.route"));
 

@@ -26,7 +26,7 @@ exports.getMembershipByuserIdAndWorkspaceId = async (userId, workspaceId) => {
   return Membership.findOne({ user: userId, workspace: workspaceId }).populate(POPULATION_PIPELINE).lean();
 };
 
-exports.getAllActiveMembershipsByuserId = async (userId) => {
+exports.getActiveMembershipsByuserId = async (userId) => {
   return Membership.find({ user: userId, isActive: true }).populate(POPULATION_PIPELINE).lean();
 };
 

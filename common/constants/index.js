@@ -22,6 +22,10 @@ exports.WORKSPACE_ROLES = Object.freeze({ OWNER: "owner", ADMIN: "admin", SUPERV
 
 exports.PERMISSIONS = Object.freeze({
   SUPER_ADMIN: ["*"],
+  USER: {
+    [exports.MODELS.USER]: ["READ", "UPDATE"],
+    [exports.MODELS.WORKSPACE]: ["CREATE", "READ", "UPDATE"],
+  },
   OWNER: {
     [exports.MODELS.ATTACHMENT]: ["CREATE", "READ", "UPDATE", "DELETE"],
     [exports.MODELS.AUDIT_LOG]: ["CREATE", "READ", "UPDATE", "DELETE"],

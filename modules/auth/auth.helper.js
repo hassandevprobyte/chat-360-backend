@@ -8,7 +8,7 @@ const formatters = require("../../common/formatters");
 const { PERMISSIONS } = require("../../common/constants");
 
 exports.getUserWorkspaces = async (userId) => {
-  const memberships = await membershipRepository.getAllActiveMembershipsByuserId(userId);
+  const memberships = await membershipRepository.getActiveMembershipsByuserId(userId);
 
   return memberships.map(({ workspace, role }) => ({
     slug: workspace.slug,

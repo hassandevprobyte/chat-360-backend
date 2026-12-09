@@ -12,9 +12,9 @@ const METHOD_TO_ACTION = Object.freeze({
 });
 
 const checkPermissions = (resource) => (req, res, next) => {
-  const { user, workspaceAccess } = req.context;
+  const { user, access } = req.context;
 
-  if (!user || !workspaceAccess) {
+  if (!user || !access) {
     throw Boom.forbidden(MESSAGE.error.auth.forbidden);
   }
 
@@ -28,7 +28,7 @@ const checkPermissions = (resource) => (req, res, next) => {
     throw Boom.forbidden(MESSAGE.error.auth.forbidden);
   }
 
-  const role = workspaceAccess.role?.toUpperCase();
+  const role = access.role?.toUpperCase();
   const permissions = PERMISSIONS[role]?.[resource] || [];
 
   if (permissions.includes(action)) {

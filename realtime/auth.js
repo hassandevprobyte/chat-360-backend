@@ -62,7 +62,7 @@ async function authenticateDashboard(socket) {
 async function joinWorkspace(socket) {
   const { user, workspace } = socket.data;
 
-  if (user.platformRole === PLATFORM_ROLES.SUPER_ADMIN) {
+  if (user.role === PLATFORM_ROLES.SUPER_ADMIN) {
     socket.data.workspaceAccess = {
       role: PLATFORM_ROLES.SUPER_ADMIN,
       permissions: PERMISSIONS.SUPER_ADMIN,
