@@ -5,6 +5,7 @@ const POPULATION_PIPELINE = [
   { path: "website" },
   { path: "widget" },
   { path: "visitor" },
+  { path: "assignedTo" },
   { path: "tags" },
   { path: "firstAgentReplyBy" },
   { path: "closedBy" },
@@ -28,6 +29,10 @@ exports.getConversationById = async (conversationId) => {
 
 exports.getConversationByIdAndWorkspaceId = async (conversationId, workspaceId) => {
   return Conversation.findOne({ _id: conversationId, workspace: workspaceId }).populate(POPULATION_PIPELINE).lean();
+};
+
+exports.getConversationByVisitorIdAndWorkspaceId = async (visitorId, workspaceId) => {
+  return Conversation.findOne({ visitor: visitorId, workspace: workspaceId }).populate(POPULATION_PIPELINE).lean();
 };
 
 exports.createConversation = async (payload) => {

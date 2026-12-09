@@ -1,5 +1,4 @@
 const bcrypt = require("bcrypt");
-const lodash = require("lodash");
 
 // Repository
 const userRepository = require("./user.repository");
@@ -7,8 +6,13 @@ const userRepository = require("./user.repository");
 // Validations
 const joi = require("../../config/joi");
 const joiSchema = require("./user.schema");
-const roleValidation = require("../role/role.validation");
 const userValidation = require("./user.validation");
+
+// Constants
+const { MODELS } = require("../../common/constants");
+
+// Commons
+const removeUploadedFiles = require("../../common/utils/removeUploadedFiles");
 
 exports.getAllUsers = async (filters) => {
   return userRepository.getAllUsers(filters);
@@ -31,71 +35,99 @@ exports.getUserById = async (userId) => {
   return userValidation.throwErrorIfUserDoesNotExist(userId);
 };
 
-exports.createUser = async (payload) => {
-  const validatedPayload = joi.validate(payload, joiSchema.createUser);
+exports.createUser = async (payload, attachmentPayload) => {
+  try {
+    const validatedPayload = joi.validate(payload, joiSchema.createUser);
 
-  await userValidation.throwErrorIfUserEmailExists(validatedPayload.email);
-
-  if (validatedPayload.roles) {
-    await roleValidation.throwErrorIfAnyRoleDoesNotExist(validatedPayload.roles);
-  }
-
-  const salt = await bcrypt.genSalt(10);
-  const hashedPassword = await bcrypt.hash(validatedPayload.password, salt);
-
-  const createPayload = { ...validatedPayload, password: hashedPassword };
-
-  return userRepository.createUser(createPayload);
-};
-
-exports.updateUser = async (payload) => {
-  const validatedPayload = joi.validate(payload, joiSchema.updateUser);
-
-  const existingUser = await userValidation.throwErrorIfUserDoesNotExist(validatedPayload.id);
-  const updatePayload = {};
-
-  if (validatedPayload.name && existingUser.name !== validatedPayload.name) {
-    updatePayload.name = validatedPayload.name;
-  }
-
-  if (validatedPayload.email && existingUser.email !== validatedPayload.email) {
     await userValidation.throwErrorIfUserEmailExists(validatedPayload.email);
 
-    updatePayload.email = validatedPayload.email;
-  }
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash(validatedPayload.password, salt);
 
-  if (validatedPayload.password) {
-    const oldPassword = await userRepository.getUserPasswordById(existingUser._id);
+    const createPayload = { ...validatedPayload, password: hashedPassword };
 
-    const compare = bcrypt.compare(validatedPayload.password, oldPassword);
+    const user = userRepository.createUser(createPayload);
 
-    if (!compare) {
-      const salt = await bcrypt.genSalt(10);
-      const hashedPassword = await bcrypt.hash(validatedPayload.password, salt);
-
-      updatePayload.password = hashedPassword;
+    const updatePayload = {};
+    if (attachmentPayload?.avatar?.length) {
+      await attachmentHelpers.buildAttachmentUpdate({
+        update: updatePayload,
+        field: "avatar",
+        resource: MODELS.USER,
+        resourceId: user._id,
+        files: attachmentPayload?.avatar,
+        uploadedBy: attachmentPayload?.uploadedBy,
+      });
     }
+
+    if (!Object.keys(updatePayload).length) return user;
+
+    return userRepository.updateUserById(user._id, updatePayload);
+  } catch (error) {
+    await removeUploadedFiles({ files: attachmentPayload });
+    throw error;
   }
+};
 
-  if (validatedPayload.platformRole && validatedPayload.platformRole !== existingUser.platformRole) {
-    updatePayload.platformRole = validatedPayload.platformRole;
+exports.updateUser = async (payload, attachmentPayload) => {
+  try {
+    const validatedPayload = joi.validate(payload, joiSchema.updateUser);
+
+    const existingUser = await userValidation.throwErrorIfUserDoesNotExist(validatedPayload.id);
+    const updatePayload = {};
+
+    if (validatedPayload.name && existingUser.name !== validatedPayload.name) {
+      updatePayload.name = validatedPayload.name;
+    }
+
+    if (validatedPayload.email && existingUser.email !== validatedPayload.email) {
+      await userValidation.throwErrorIfUserEmailExists(validatedPayload.email);
+      updatePayload.email = validatedPayload.email;
+    }
+
+    if (validatedPayload.password) {
+      const oldPassword = await userRepository.getUserPasswordById(existingUser._id);
+
+      const compare = bcrypt.compare(validatedPayload.password, oldPassword);
+
+      if (!compare) {
+        const salt = await bcrypt.genSalt(10);
+        const hashedPassword = await bcrypt.hash(validatedPayload.password, salt);
+
+        updatePayload.password = hashedPassword;
+      }
+    }
+
+    if (validatedPayload.role && validatedPayload.role !== existingUser.role) {
+      updatePayload.role = validatedPayload.role;
+    }
+
+    if (validatedPayload.status && validatedPayload.status !== existingUser.status) {
+      updatePayload.status = validatedPayload.status;
+    }
+
+    if (validatedPayload.hasOwnProperty("isActive") && validatedPayload.isActive !== existingUser.isActive) {
+      updatePayload.isActive = validatedPayload.isActive;
+    }
+
+    await attachmentHelpers.buildAttachmentUpdate({
+      update: updatePayload,
+      field: "avatar",
+      resource: MODELS.USER,
+      resourceId: existingUser?._id,
+      removedIds: validatedPayload.removedAvatar,
+      files: attachmentPayload?.avatar,
+      uploadedBy: attachmentPayload?.uploadedBy,
+      existingIds: (existingUser?.avatar || []).map((attachment) => String(attachment._id)),
+    });
+
+    if (!Object.keys(updatePayload).length) return existingUser;
+
+    return userRepository.updateUserById(validatedPayload.id, updatePayload);
+  } catch (error) {
+    await removeUploadedFiles({ files: attachmentPayload });
+    throw error;
   }
-
-  if (validatedPayload.workspaceRole && validatedPayload.workspaceRole !== existingUser.workspaceRole) {
-    updatePayload.workspaceRole = validatedPayload.workspaceRole;
-  }
-
-  if (validatedPayload.permissions && !lodash.isEqual(validatedPayload.permissions, existingUser.permissions)) {
-    updatePayload.permissions = validatedPayload.permissions;
-  }
-
-  if (validatedPayload.hasOwnProperty("isActive") && validatedPayload.isActive !== existingUser.isActive) {
-    updatePayload.isActive = validatedPayload.isActive;
-  }
-
-  if (!Object.keys(updatePayload).length) return existingUser;
-
-  return userRepository.updateUserById(validatedPayload.id, updatePayload);
 };
 
 exports.deleteUser = async (userId) => {

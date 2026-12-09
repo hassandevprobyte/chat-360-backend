@@ -3,16 +3,11 @@ const asyncHandler = require("express-async-handler");
 // Services
 const userService = require("./user.service");
 
-// Utilities
-const transformQueryParams = require("../../common/utils/transformQueryToMongooseSyntax");
-
 // @desc    Get all users
 // @route   GET /api/v1/users/all
 // @access  Private
 exports.getAllUsers = asyncHandler(async (req, res) => {
-  const filters = transformQueryParams("User", { ...req.query.query });
-
-  const data = await userService.getAllUsers(filters);
+  const data = await userService.getAllUsers(req.filters);
 
   res.status(200).json(data);
 });
@@ -22,7 +17,7 @@ exports.getAllUsers = asyncHandler(async (req, res) => {
 // @access  Private
 exports.getUsersWithPagination = asyncHandler(async (req, res) => {
   const payload = {
-    filters: transformQueryParams("User", { ...req.query.query }),
+    filters: req.filters,
     page: req.pagination.page,
     pageSize: req.pagination.pageSize,
     sort: req.pagination.sort,
@@ -50,14 +45,17 @@ exports.createUser = asyncHandler(async (req, res) => {
     name: req.body.name,
     email: req.body.email,
     password: req.body.password,
-    platformRole: req.body.platformRole,
-    workspaceRole: req.body.workspaceRole,
-    permissions: req.body.permissions,
+    role: req.body.role,
     status: req.body.status,
     isActive: req.body.isActive,
   };
 
-  const data = await userService.createUser(payload);
+  const attachmentPayload = {
+    avatar: req.files?.avatar,
+    uploadedBy: req.context?.user?._id,
+  };
+
+  const data = await userService.createUser(payload, attachmentPayload);
 
   res.status(201).json(data);
 });
@@ -71,14 +69,18 @@ exports.updateUser = asyncHandler(async (req, res) => {
     name: req.body.name,
     email: req.body.email,
     password: req.body.password,
-    platformRole: req.body.platformRole,
-    workspaceRole: req.body.workspaceRole,
-    permissions: req.body.permissions,
+    role: req.body.role,
     status: req.body.status,
     isActive: req.body.isActive,
+    removedAvatar: req.body.removedAvatar,
   };
 
-  const data = await userService.updateUser(payload);
+  const attachmentPayload = {
+    avatar: req.files?.avatar,
+    uploadedBy: req.context?.user?._id,
+  };
+
+  const data = await userService.updateUser(payload, attachmentPayload);
 
   res.status(200).json(data);
 });

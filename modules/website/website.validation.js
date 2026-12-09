@@ -24,7 +24,7 @@ exports.throwErrorIfWebsiteDomainExists = async (workspaceId, domain) => {
   }
 };
 
-exports.throeErrorIfAllowedDomainDoesNotExist = async (websiteId, domain) => {
+exports.throwErrorIfAllowedDomainDoesNotExist = async (websiteId, domain) => {
   const website = await websiteRepository.getWebsiteByIdAndAllowedDomain(websiteId, domain);
 
   if (!website) {

@@ -3,24 +3,6 @@ const mongoose = require("mongoose");
 // Constants
 const { COLORS, CURRENCY, LOCALES, MODELS, STATUSES, TIMEZONE, WORKSPACE, WORKSPACE_ROLES } = require("../../common/constants");
 
-const agentschema = {
-  _id: false,
-  user: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: MODELS.USER,
-    required: [true, "user is required"],
-  },
-  role: {
-    type: String,
-    enum: Object.values(WORKSPACE_ROLES),
-    default: WORKSPACE_ROLES.AGENT,
-  },
-  assignedAt: {
-    type: Date,
-    default: Date.now,
-  },
-};
-
 const settingSchema = {
   _id: false,
   color: {
@@ -53,16 +35,20 @@ const settingSchema = {
 
 const schema = new mongoose.Schema(
   {
-    user: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: MODELS.USER,
-      required: [true, "user is required"],
+    slug: {
+      type: String,
+      trim: true,
+      required: [true, "slug is required"],
     },
     title: {
       type: String,
       trim: true,
       lowercase: true,
       required: [true, "title is required"],
+    },
+    avatar: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: MODELS.ATTACHMENT,
     },
     email: {
       type: String,
@@ -87,33 +73,22 @@ const schema = new mongoose.Schema(
       trim: true,
       lowercase: true,
     },
-    slug: {
-      type: String,
-      trim: true,
-      required: [true, "slug is required"],
-    },
-    image: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: MODELS.ATTACHMENT,
-    },
     status: {
       type: String,
       enum: Object.values(STATUSES.WORKSPACE),
       default: STATUSES.WORKSPACE.ACTIVE,
     },
-    agents: {
-      type: [agentschema],
-      default: [],
-    },
     settings: {
       type: settingSchema,
       default: () => ({}),
     },
+    createdBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: MODELS.USER,
+      required: [true, "created by is required"],
+    },
   },
   { timestamps: true },
 );
-
-schema.index({ user: 1 }, { unique: true });
-schema.index({ "agents.user": 1 });
 
 module.exports = mongoose.model(MODELS.WORKSPACE, schema);

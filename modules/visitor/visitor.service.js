@@ -1,4 +1,5 @@
 const lodash = require("lodash");
+const { UAParser } = require("ua-parser-js");
 
 // Repositories
 const visitorRepository = require("./visitor.repository");
@@ -13,6 +14,14 @@ const widgetValidation = require("../widget/widget.validation");
 
 // Common
 const generators = require("../../common/generators");
+const { SOCKET_EVENTS } = require("../../common/constants");
+
+// Realtime
+const presence = require("../../realtime/presence");
+const emitters = require("../../realtime/emitters");
+
+// Utils
+const { cleanText, safePageUrl } = require("../../common/utils/sanitize");
 
 exports.getAllVisitors = async (filters) => {
   return visitorRepository.getAllVisitors(filters);
@@ -35,8 +44,10 @@ exports.getVisitorById = async (payload) => {
   return visitorValidation.throwErrorIfVisitorDoesNotExistInContextOfWorkspace(validatedPayload.id, validatedPayload.workspace);
 };
 
-exports.createVisitor = async (payload) => {
+exports.createVisitor = async (payload, req) => {
   const validatedPayload = joi.validate(payload, joiSchema.createVisitor);
+
+  const now = new Date();
 
   await Promise.all([
     workspaceValidation.throwErrorIfWorkspaceDoesNotExist(validatedPayload.workspace),
@@ -47,13 +58,56 @@ exports.createVisitor = async (payload) => {
     await widgetValidation.throwErrorIfWidgetDoesNotExistInContextOfWorkspaceAndWebsite(validatedPayload.widget, validatedPayload.workspace, validatedPayload.website);
   }
 
+  const isReturning = Boolean(validatedPayload.anonymousId);
+
   if (!validatedPayload.anonymousId) {
     validatedPayload.anonymousId = generators.generateRandomToken({ prefix: "anon", bytes: 16 });
 
     await visitorValidation.throwErrorIfVisitorAnonymousIdExistsInContextOfWorkspace(validatedPayload.workspace, validatedPayload.anonymousId);
   }
 
-  return visitorRepository.upsertVisitor(validatedPayload.workspace, validatedPayload.anonymousId, validatedPayload);
+  const userAgent = req.headers["user-agent"] || "";
+  const parser = new UAParser(userAgent);
+
+  const set = {
+    website: validatedPayload.website,
+    widget: validatedPayload.widget,
+    lastSeenAt: now,
+    lastActiveAt: now,
+    isOnline: true,
+    browser: parser.getBrowser() || "Unknown",
+    operatingSystem: parser.getOS() || "Unknown",
+    device: parser.getDevice() || "Unknown",
+  };
+
+  if (validatedPayload.page) {
+    set.currentPage = safePageUrl(page);
+  }
+  if (validatedPayload.referrer) {
+    set.referrer = safePageUrl(referrer);
+  }
+  if (validatedPayload.language) {
+    set.language = cleanText(language, { maxLength: 16 });
+  }
+
+  const visitor = await visitorRepository.upsertVisitor(
+    { workspace: validatedPayload.workspace, anonymousId: validatedPayload.anonymousId },
+    {
+      $set: set,
+      $setOnInsert: { workspace: validatedPayload.workspace, anonymousId: validatedPayload.anonymousId, firstSeenAt: now },
+      $inc: isReturning ? { sessionCount: 1 } : {},
+    },
+  );
+
+  await presence.setVisitorOnline(validatedPayload.workspace, visitor._id).catch(() => {});
+
+  emitters.toWorkspace(validatedPayload.workspace, SOCKET_EVENTS.VISITOR_ONLINE, {
+    visitorId: String(visitor._id),
+    name: visitor.name || null,
+    currentPage: visitor.currentPage || null,
+  });
+
+  return visitor;
 };
 
 exports.updateVisitor = async (payload) => {

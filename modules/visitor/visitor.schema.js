@@ -9,6 +9,7 @@ exports.baseSchema = Joi.object({
   workspace: Joi.objectId(),
   website: Joi.objectId(),
   widget: Joi.objectId().allow(null),
+  anonymousId: Joi.string().trim().required(),
   title: Joi.string().trim().max(120).allow(null),
   email: Joi.string().trim().lowercase().email().max(254).allow(null),
   phone: Joi.string().trim().max(40).allow(null),

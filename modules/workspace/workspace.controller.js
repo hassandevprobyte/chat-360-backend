@@ -50,12 +50,12 @@ exports.createWorkspace = asyncHandler(async (req, res) => {
     companySize: req.body.companySize,
     description: req.body.description,
     status: req.body.status,
-    agents: req.body.agents,
     settings: req.body.settings,
+    createdBy: req?.context?.user?._id,
   };
 
   const attachmentPayload = {
-    image: req.files?.image,
+    avatar: req.files?.avatar,
     uploadedBy: req.context?.user?._id,
   };
 
@@ -77,12 +77,11 @@ exports.updateWorkspace = asyncHandler(async (req, res) => {
     companySize: req.body.companySize,
     description: req.body.description,
     status: req.body.status,
-    agents: req.body.agents,
     settings: req.body.settings,
   };
 
   const attachmentPayload = {
-    image: req.files?.image,
+    avatar: req.files?.avatar,
     uploadedBy: req.context?.user?._id,
   };
 

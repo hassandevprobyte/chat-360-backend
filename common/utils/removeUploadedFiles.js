@@ -1,26 +1,50 @@
+const Boom = require("@hapi/boom");
 const fs = require("fs/promises");
+const path = require("path");
 
-const collectPaths = (input, depth = 0) => {
-  if (!input || depth > 4) return [];
-  if (Array.isArray(input)) return input.flatMap((i) => collectPaths(i, depth + 1));
+// Config
+const { env } = require("../../config");
+
+const UPLOAD_DIRECTORY = path.resolve(env.UPLOAD.DIRECTORY);
+
+const collectPaths = (input) => {
+  if (!input) return [];
+
+  if (Array.isArray(input)) {
+    return input.flatMap(collectPaths);
+  }
+
   if (typeof input !== "object") return [];
-  if (typeof input.path === "string" && input.path) return [input.path];
-  return Object.values(input).flatMap((v) => collectPaths(v, depth + 1));
+
+  if (typeof input.path === "string" && input.path) {
+    return [input.path];
+  }
+
+  return Object.values(input).flatMap(collectPaths);
 };
 
-const removeUploadedFiles = async (options) => {
-  try {
-    const paths = [...new Set(collectPaths(options?.files))];
-    const results = await Promise.allSettled(paths.map((p) => fs.unlink(p)));
+const removeUploadedFiles = async ({ files } = {}) => {
+  const paths = [...new Set(collectPaths(files))];
 
-    results.forEach((r, i) => {
-      if (r.status === "rejected" && r.reason?.code !== "ENOENT") {
-        console.error(`Failed to delete ${paths[i]}:`, r.reason?.message);
+  const results = await Promise.allSettled(
+    paths.map(async (filePath) => {
+      const resolvedPath = path.resolve(filePath);
+
+      if (resolvedPath === UPLOAD_DIRECTORY || !resolvedPath.startsWith(`${UPLOAD_DIRECTORY}${path.sep}`)) {
+        throw Boom.badImplementation("Invalid file upload path");
       }
-    });
-  } catch (error) {
-    console.error("Failed to remove uploaded files", error.message);
-  }
+
+      await fs.unlink(resolvedPath);
+
+      return resolvedPath;
+    }),
+  );
+
+  return results.map((result, index) => ({
+    path: paths[index],
+    success: result.status === "fulfilled",
+    error: result.status === "rejected" && result.reason?.code !== "ENOENT" ? result.reason.message : null,
+  }));
 };
 
 module.exports = removeUploadedFiles;

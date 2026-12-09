@@ -1,7 +1,7 @@
 const { STATUSES } = require("../../common/constants");
 const presence = require("../presence");
 const emitter = require("../emitter");
-const { EVENTS, ROOMS } = require("../events");
+const { SOCKET_EVENTS, SOCKET_ROOMS } = require("../../common/constants");
 const { joinWorkspace } = require("../auth");
 const conversationRepository = require("../../modules/conversations/repository/conversation.repository");
 const { requireObjectId } = require("../../common/utils/objectId");
@@ -19,15 +19,16 @@ const fail = (cb, message) => ack(cb, { ok: false, error: message });
  */
 function registerDashboardHandlers(io, socket) {
   const { user } = socket.data;
-  socket.join(ROOMS.user(user.id));
+  socket.join(SOCKET_ROOMS.user(user.id));
 
-  const presenceEvent = (status) => (status === STATUSES.PRESENCE.ONLINE ? EVENTS.AGENT_ONLINE : status === STATUSES.PRESENCE.AWAY ? EVENTS.AGENT_AWAY : EVENTS.AGENT_OFFLINE);
+  const presenceEvent = (status) =>
+    status === STATUSES.PRESENCE.ONLINE ? SOCKET_EVENTS.AGENT_ONLINE : status === STATUSES.PRESENCE.AWAY ? SOCKET_EVENTS.AGENT_AWAY : SOCKET_EVENTS.AGENT_OFFLINE;
 
   async function enterWorkspace(workspaceId) {
-    socket.join(ROOMS.workspace(workspaceId));
+    socket.join(SOCKET_ROOMS.workspace(workspaceId));
     await presence.registerSocket(workspaceId, user.id, socket.id);
     await presence.setStatus(workspaceId, user.id, STATUSES.PRESENCE.ONLINE);
-    emitter.toWorkspace(workspaceId, EVENTS.AGENT_ONLINE, {
+    emitter.toWorkspace(workspaceId, SOCKET_EVENTS.AGENT_ONLINE, {
       userId: user.id,
       name: user.name,
       avatar: user.avatar,
@@ -53,7 +54,7 @@ function registerDashboardHandlers(io, socket) {
   socket.on("workspace:leave", async ({ workspaceId } = {}, cb) => {
     const id = String(workspaceId || "");
     if (!socket.data.memberships.has(id)) return fail(cb, "Not joined");
-    socket.leave(ROOMS.workspace(id));
+    socket.leave(SOCKET_ROOMS.workspace(id));
     socket.data.memberships.delete(id);
     await leaveWorkspacePresence(id);
     return ack(cb, { ok: true });
@@ -66,7 +67,7 @@ function registerDashboardHandlers(io, socket) {
       if (!socket.data.memberships.has(wsId)) throw new Error("Join the workspace first");
       const conversation = await conversationRepository.findOneInWorkspace(wsId, requireObjectId(conversationId, "Conversation"));
       if (!conversation) throw new Error("Conversation not found");
-      socket.join(ROOMS.conversation(conversationId));
+      socket.join(SOCKET_ROOMS.conversation(conversationId));
       ack(cb, { ok: true });
     } catch (err) {
       fail(cb, err.message);
@@ -74,7 +75,7 @@ function registerDashboardHandlers(io, socket) {
   });
 
   socket.on("conversation:leave", ({ conversationId } = {}, cb) => {
-    if (conversationId) socket.leave(ROOMS.conversation(conversationId));
+    if (conversationId) socket.leave(SOCKET_ROOMS.conversation(conversationId));
     ack(cb, { ok: true });
   });
 
@@ -82,9 +83,9 @@ function registerDashboardHandlers(io, socket) {
   const relayTyping =
     (event) =>
     async ({ conversationId } = {}) => {
-      if (!conversationId || !socket.rooms.has(ROOMS.conversation(conversationId))) return;
+      if (!conversationId || !socket.rooms.has(SOCKET_ROOMS.conversation(conversationId))) return;
       const payload = { conversationId: String(conversationId), userId: user.id, name: user.name };
-      socket.to(ROOMS.conversation(conversationId)).emit(event, payload);
+      socket.to(SOCKET_ROOMS.conversation(conversationId)).emit(event, payload);
 
       // The visitor sees "Agent is typing" by display name only.
       const doc = await findConversationAcrossJoined(conversationId);
@@ -100,8 +101,8 @@ function registerDashboardHandlers(io, socket) {
     return null;
   }
 
-  socket.on("typing:start", relayTyping(EVENTS.TYPING_START));
-  socket.on("typing:stop", relayTyping(EVENTS.TYPING_STOP));
+  socket.on("typing:start", relayTyping(SOCKET_EVENTS.TYPING_START));
+  socket.on("typing:stop", relayTyping(SOCKET_EVENTS.TYPING_STOP));
 
   socket.on("presence:update", async ({ workspaceId, status } = {}, cb) => {
     const id = String(workspaceId || "");
@@ -121,7 +122,7 @@ function registerDashboardHandlers(io, socket) {
     const remaining = await presence.unregisterSocket(workspaceId, user.id, socket.id).catch(() => 0);
     if (remaining > 0) return; // other tabs still open
     await presence.clearStatus(workspaceId, user.id).catch(() => {});
-    emitter.toWorkspace(workspaceId, EVENTS.AGENT_OFFLINE, { userId: user.id, status: STATUSES.PRESENCE.OFFLINE });
+    emitter.toWorkspace(workspaceId, SOCKET_EVENTS.AGENT_OFFLINE, { userId: user.id, status: STATUSES.PRESENCE.OFFLINE });
   }
 
   socket.on("disconnect", async () => {

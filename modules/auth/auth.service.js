@@ -19,66 +19,82 @@ const userValidation = require("../user/user.validation");
 const { env } = require("../../config");
 
 // Constants
-const { MESSAGE: message, PERMISSIONS, PLATFORM_ROLES, WORKSPACE_ROLES } = require("../../common/constants");
+const { PLATFORM_ROLES } = require("../../common/constants");
 
-// Helpers
+// Heplers
+const authHelpers = require("./auth.helper");
+
+// Commons
 const emailHelpers = require("../../common/helpers/emailHelpers");
-const formatters = require("../../common/formatters");
 
 exports.signup = async (payload) => {
   const validatedPayload = joi.validate(payload, joiSchema.signup);
 
   await userValidation.throwErrorIfUserEmailExists(validatedPayload.email);
 
-  validatedPayload.platformRole = PLATFORM_ROLES.USER;
-  validatedPayload.workspaceRole = WORKSPACE_ROLES.OWNER;
-
-  validatedPayload.permissions = formatters.formatPermissions(PERMISSIONS.OWNER);
+  validatedPayload.role = PLATFORM_ROLES.USER;
 
   const user = await userService.createUser(validatedPayload);
-  await workspaceService.createWorkspace({ user: user._id });
+  delete user.password;
 
-  // const otp = await otpService.createOtp({ key: `${user._id}:otp` });
+  await workspaceService.createWorkspace({ createdBy: user._id });
 
-  // const smtp = {
-  //   host: env.SMTP.HOST,
-  //   port: env.SMTP.PORT,
-  //   user: env.SMTP.USER,
-  //   pass: env.SMTP.PASSWORD,
-  // };
+  if (!env.REDIS.DISABLED) {
+    const otp = await otpService.createOtp({ key: `${user._id}:otp` });
 
-  // const emailMessage = {
-  //   to: user.email,
-  //   from: smtp.user,
-  //   subject: "Email Verification",
-  //   html: `<p>Dear ${user.name},</p>
-  //          <p>Thank you for signing up. Please use the following OTP to verify your email address:</p>
-  //          <h2>${otp}</h2>
-  //          <p>Best regards,<br>${env.APP_NAME} Team</p>`,
-  //   cc: [],
-  //   bcc: [],
-  //   priority: "high",
-  //   headers: {
-  //     Importance: "high",
-  //     Priority: "urgent",
-  //     "X-Priority": "1",
-  //     "X-MSMail-Priority": "High",
-  //   },
-  //   messageId: `<${Date.now()}-${user._id}-@${smtp.host}>`,
-  //   date: new Date(),
-  // };
+    const smtp = {
+      host: env.SMTP.HOST,
+      port: env.SMTP.PORT,
+      user: env.SMTP.USER,
+      pass: env.SMTP.PASSWORD,
+    };
 
-  // await emailHelpers.sendMail(emailMessage, smtp);
+    const emailMessage = {
+      to: user.email,
+      from: smtp.user,
+      subject: "Email Verification",
+      html: `<p>Dear ${user.name},</p>
+           <p>Thank you for signing up. Please use the following OTP to verify your email address:</p>
+           <h2>${otp}</h2>
+           <p>Best regards,<br>${env.APP_NAME} Team</p>`,
+      cc: [],
+      bcc: [],
+      priority: "high",
+      headers: {
+        Importance: "high",
+        Priority: "urgent",
+        "X-Priority": "1",
+        "X-MSMail-Priority": "High",
+      },
+      messageId: `<${Date.now()}-${user._id}-@${smtp.host}>`,
+      date: new Date(),
+    };
+
+    await emailHelpers.sendMail(emailMessage, smtp);
+  }
+
+  const { _id, ...userData } = user.toObject();
+  userData.id = user._id;
+
+  if (user.role !== PLATFORM_ROLES.SUPER_ADMIN) {
+    userData.workspaces = await authHelpers.getUserWorkspaces(_id);
+  }
 
   // Tokens
   const accessToken = `Bearer ${jwt.sign({ id: user._id }, env.JWT.ACCESS_TOKEN_SECRET, { expiresIn: env.JWT.ACCESS_TOKEN_EXPIRES_IN })}`;
   const refreshToken = `Bearer ${jwt.sign({ id: user._id }, env.JWT.REFRESH_TOKEN_SECRET, { expiresIn: env.JWT.REFRESH_TOKEN_EXPIRES_IN })}`;
 
-  return { user, accessToken, refreshToken };
+  console.log(userData);
+
+  return { user: userData, accessToken, refreshToken };
 };
 
 exports.verifyEmail = async (payload) => {
   const validatedPayload = joi.validate(payload, joiSchema.verifyEmail);
+
+  if (env.REDIS.DISABLED) {
+    return true;
+  }
 
   await authValidation.throwErrorIfUserEmailIsVerified(validatedPayload.id);
 
@@ -95,7 +111,7 @@ exports.verifyEmail = async (payload) => {
 
   const response = user.toObject ? user.toObject() : { ...user };
 
-  if (response.platformRole !== PLATFORM_ROLES.SUPER_ADMIN) {
+  if (response.role !== PLATFORM_ROLES.SUPER_ADMIN) {
     const workspace = await authValidation.throwErrorIfUserWorkspaceDoesNotExist(response._id);
 
     response.slug = workspace.slug;
@@ -156,20 +172,20 @@ exports.login = async (payload) => {
 
   authValidation.throwErrorIfUserIsInactive(user);
   await authValidation.throwErrorIfPasswordIncorrect(validatedPayload.password, user.password);
+  delete user.password;
 
-  const { _id, ...userPayload } = user.toObject();
-  userPayload.id = user._id;
+  const { _id, ...userData } = user.toObject();
+  userData.id = user._id;
 
-  if (user.platformRole !== PLATFORM_ROLES.SUPER_ADMIN) {
-    const workspace = await authValidation.throwErrorIfUserWorkspaceDoesNotExist(user._id);
-    userPayload.slug = workspace.slug;
+  if (user.role !== PLATFORM_ROLES.SUPER_ADMIN) {
+    userData.workspaces = await authHelpers.getUserWorkspaces(_id);
   }
 
   // Tokens
   const accessToken = `Bearer ${jwt.sign({ id: user._id }, env.JWT.ACCESS_TOKEN_SECRET, { expiresIn: "7d" })}`;
   const refreshToken = `Bearer ${jwt.sign({ id: user._id }, env.JWT.REFRESH_TOKEN_SECRET, { expiresIn: "30d" })}`;
 
-  return { user: userPayload, accessToken, refreshToken };
+  return { user: userData, accessToken, refreshToken };
 };
 
 exports.refresh = async (refreshToken) => {

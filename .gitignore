@@ -1,5 +1,6 @@
 /config/secrets
 .codegpt
+/public/uploads
 
 # Logs
 logs

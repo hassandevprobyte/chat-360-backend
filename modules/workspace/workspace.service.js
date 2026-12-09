@@ -2,6 +2,7 @@ const lodash = require("lodash");
 
 // Services
 const attachmentService = require("../attachment/attachment.service");
+const membershipService = require("../membership/membership.service");
 
 // Repositories
 const workspaceRepository = require("./workspace.repository");
@@ -19,11 +20,8 @@ const workspaceHelpers = require("./workspace.helper");
 // Utils
 const removeUploadedFiles = require("../../common/utils/removeUploadedFiles");
 
-// Environment Variables
-const { env } = require("../../config");
-
 // Commons
-const { MODELS } = require("../../common/constants");
+const { MODELS, STATUSES, WORKSPACE_ROLES } = require("../../common/constants");
 
 exports.getAllWorkspaces = async (filters) => {
   return workspaceRepository.getAllWorkspaces(filters);
@@ -52,25 +50,29 @@ exports.createWorkspace = async (payload, attachmentPayload = {}) => {
   try {
     const validatedPayload = joi.validate(payload, joiSchema.createWorkspace);
 
-    await workspaceValidation.throwErrorIfWorkspaceUserExists(validatedPayload.user);
+    await userValidation.throwErrorIfUserDoesNotExist(validatedPayload.createdBy);
 
-    if (validatedPayload.agents) {
-      const agentIds = validatedPayload.agents.map((agent) => agent.id);
-      await userValidation.throwErrorIfAnyUserDoesNotExist(agentIds);
-    }
-
-    validatedPayload.slug = workspaceHelpers.generateWorkspaceSlug(env.WORKSPACE.SLUG_LENGTH);
+    validatedPayload.slug = await workspaceHelpers.generateeWorkspaceSlug();
 
     const workspace = await workspaceRepository.createWorkspace(validatedPayload);
 
+    await membershipService.createMembership({
+      workspace: workspace._id,
+      user: validatedPayload.createdBy,
+      role: WORKSPACE_ROLES.OWNER,
+      status: STATUSES.MEMBERSHIP.ACTIVE,
+      isActive: true,
+      joinedAt: new Date(),
+    });
+
     const updatePayload = {};
-    if (attachmentPayload?.image?.length) {
+    if (attachmentPayload?.avatar?.length) {
       await attachmentHelpers.buildAttachmentUpdate({
         update: updatePayload,
-        field: "image",
+        field: "avatar",
         resource: MODELS.WORKSPACE,
         resourceId: workspace._id,
-        files: attachmentPayload?.image,
+        files: attachmentPayload?.avatar,
         uploadedBy: attachmentPayload?.uploadedBy,
       });
     }
@@ -119,24 +121,17 @@ exports.updateWorkspace = async (payload, attachmentPayload = {}) => {
       updatePayload.status = validatedPayload.status;
     }
 
-    if (validatedPayload.agents && !lodash.isEqual(validatedPayload.agents, existingWorkspace?.agents)) {
-      const agentIds = validatedPayload.agents.map((agent) => agent.user) || [];
-      await userValidation.throwErrorIfAnyUserDoesNotExist(agentIds);
-
-      updatePayload.agents = validatedPayload.agents;
-    }
-
     if (validatedPayload.settings && !lodash.isEqual(validatedPayload.settings, existingWorkspace?.settings)) {
       updatePayload.settings = validatedPayload.settings;
     }
 
     await attachmentHelpers.buildAttachmentUpdate({
       update: updatePayload,
-      field: "image",
+      field: "avatar",
       resource: MODELS.WORKSPACE,
       resourceId: existingWorkspace?._id,
-      removedIds: existingWorkspace?.image?._id ? [existingWorkspace.image._id] : [],
-      files: attachmentPayload.image,
+      removedIds: existingWorkspace?.avatar?._id ? [existingWorkspace.avatar._id] : [],
+      files: attachmentPayload.avatar,
       uploadedBy: attachmentPayload?.uploadedBy,
     });
 

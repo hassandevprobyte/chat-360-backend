@@ -52,6 +52,7 @@ exports.createVisitor = asyncHandler(async (req, res) => {
     workspace: req.context?.workspace?._id || req.body.workspace,
     website: req.body.website,
     widget: req.body.widget,
+    anonymousId: req.body.anonymousId,
     title: req.body.title,
     email: req.body.email,
     phone: req.body.phone,
@@ -71,7 +72,7 @@ exports.createVisitor = asyncHandler(async (req, res) => {
     metadata: req.body.metadata,
   };
 
-  const data = await visitorService.createVisitor(payload);
+  const data = await visitorService.createVisitor(payload, req);
 
   res.status(201).json(data);
 });

@@ -2,7 +2,7 @@
 
 const presence = require("../presence");
 const emitter = require("../emitter");
-const { EVENTS, ROOMS } = require("../events");
+const { SOCKET_EVENTS, SOCKET_ROOMS } = require("../../common/constants");
 const visitorService = require("../../modules/visitors/service/visitor.service");
 const conversationRepository = require("../../modules/conversations/repository/conversation.repository");
 const { isObjectId, idEquals } = require("../../common/utils/objectId");
@@ -17,7 +17,7 @@ const { isObjectId, idEquals } = require("../../common/utils/objectId");
  */
 function registerWidgetHandlers(io, socket) {
   const { workspace, visitor } = socket.data;
-  socket.join(ROOMS.visitor(visitor.id));
+  socket.join(SOCKET_ROOMS.visitor(visitor.id));
 
   presence.setVisitorOnline(workspace._id, visitor._id).catch(() => {});
 
@@ -37,8 +37,8 @@ function registerWidgetHandlers(io, socket) {
       emitter.toWorkspace(workspace._id, event, payload);
     };
 
-  socket.on("typing:start", relayTyping(EVENTS.TYPING_START));
-  socket.on("typing:stop", relayTyping(EVENTS.TYPING_STOP));
+  socket.on("typing:start", relayTyping(SOCKET_EVENTS.TYPING_START));
+  socket.on("typing:stop", relayTyping(SOCKET_EVENTS.TYPING_STOP));
 
   socket.on("activity", ({ page } = {}) => {
     visitorService.trackActivity(workspace._id, visitor._id, { page }).catch(() => {});
@@ -52,7 +52,7 @@ function registerWidgetHandlers(io, socket) {
     // Other tabs of the same visitor keep the room alive; only the last
     // socket leaving marks the visitor offline.
     const remaining = await io
-      .in(ROOMS.visitor(visitor.id))
+      .in(SOCKET_ROOMS.visitor(visitor.id))
       .fetchSockets()
       .catch(() => []);
     if (remaining.length === 0) {

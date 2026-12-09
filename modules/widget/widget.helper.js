@@ -18,7 +18,7 @@ const encryption = require("../../common/utils/encryption");
 exports.serializePublicWidgetConfig = (widget, { website, isOnline = false, agents = 0 } = {}) => {
   const settings = widget.settings || {};
   const branding = settings.branding || {};
-  const preChat = settings.preChatForm || {};
+  const preChatForm = settings.preChatForm || {};
   const hours = settings.businessHours || {};
 
   return {
@@ -47,8 +47,8 @@ exports.serializePublicWidgetConfig = (widget, { website, isOnline = false, agen
       showAgentAvailability: Boolean(settings.showAgentAvailability),
     },
     preChatForm: {
-      enabled: Boolean(preChat.enabled),
-      fields: (preChat.fields || []).map((f) => ({ key: f.key, label: f.label, required: Boolean(f.required) })),
+      enabled: Boolean(preChatForm.enabled),
+      fields: (preChatForm.fields || []).map((f) => ({ key: f.key, label: f.label, required: Boolean(f.required) })),
     },
     businessHours: {
       enabled: Boolean(hours.enabled),
@@ -132,7 +132,78 @@ exports.requestOriginHost = (req) => {
 exports.assertOriginAllowed = async (website, req) => {
   const origin = exports.requestOriginHost(req);
 
-  await websiteValidation.throeErrorIfAllowedDomainDoesNotExist(String(website._id), origin);
+  await websiteValidation.throwErrorIfAllowedDomainDoesNotExist(String(website._id), origin);
 
   return origin;
+};
+
+exports.transformPublicWidgetConfig = (widget, { website, isOnline = false, agents = 0 } = {}) => {
+  const settings = widget.settings || {};
+  const branding = settings.branding || {};
+  const style = settings.style || {};
+  const message = settings.message || {};
+  const header = settings.header || {};
+  const launcher = settings.launcher || {};
+  const preChatForm = settings.preChatForm || {};
+  const businessHours = settings.businessHours || {};
+
+  return {
+    publicKey: widget.publicKey,
+    name: widget.name,
+    style: {
+      primaryColor: style.primaryColor,
+      launcherColor: style.launcherColor,
+      textColor: style.textColor,
+      position: style.position,
+      offsetX: style.offsetX,
+      offsetY: style.offsetY,
+    },
+    message: {
+      welcomeMessage: message.welcomeMessage,
+      offlineMessage: message.offlineMessage,
+    },
+    header: {
+      logo: header.logo,
+      avatar: header.avatar,
+      title: header.title,
+      subtitle: header.subtitle,
+    },
+    launcher: {
+      textEnabled: launcher.textEnabled,
+      text: launcher.text,
+      icon: launcher.icon,
+    },
+    preChatForm: {
+      enabled: Boolean(preChatForm.enabled),
+      fields: (preChatForm.fields || []).map((f) => ({ key: f.key, label: f.label, required: Boolean(f.required) })),
+    },
+    businessHours: {
+      enabled: Boolean(businessHours.enabled),
+      timezone: businessHours.timezone || "UTC",
+      days: businessHours.days || {},
+    },
+    branding: {
+      showBranding: branding.showBranding !== false,
+      logo: branding.logo || null,
+      text: branding.text || null,
+      url: branding.url || null,
+    },
+    behaviour: {
+      locale: settings.locale,
+      soundNotification: Boolean(settings.soundNotification),
+      showTypingIndicator: Boolean(settings.showTypingIndicator),
+      showAgentAvailability: Boolean(settings.showAgentAvailability),
+      fileUploadEnabled: Boolean(settings.fileUploadEnabled),
+      showQuickReplies: Boolean(settings.showQuickReplies),
+    },
+    availability: {
+      // Aggregate only - never the identity of who is online.
+      isOnline: Boolean(isOnline),
+      agentsOnline: agents,
+    },
+    website: {
+      title: website.title,
+      domain: website.domain,
+    },
+  };
 };

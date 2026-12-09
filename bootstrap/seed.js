@@ -6,27 +6,22 @@ const User = require("../modules/user/user.model");
 // Constants
 const { PLATFORM_ROLES } = require("../common/constants");
 
-const SUPER_ADMIN = {
-  title: "super admin",
-  email: "superadmin@chat360.com",
-  defaultPassword: "Abcd1234",
-  platformRole: PLATFORM_ROLES.SUPER_ADMIN,
-};
+// Environment Variables
+const env = require("../config/env");
 
 exports.seedSuperAdmin = async () => {
   try {
     await User.findOneAndUpdate(
-      { email: SUPER_ADMIN.email },
+      { email: env.SUPER_ADMIN.EMAIL },
       {
-        $set: {
-          permissions: [],
-        },
         $setOnInsert: {
-          name: SUPER_ADMIN.title,
-          email: SUPER_ADMIN.email,
-          password: await bcrypt.hash(SUPER_ADMIN.defaultPassword, 10),
-          platformRole: SUPER_ADMIN.platformRole,
+          name: env.SUPER_ADMIN.NAME,
+          email: env.SUPER_ADMIN.EMAIL,
+          password: await bcrypt.hash(env.SUPER_ADMIN.PASSWORD, 10),
+          role: PLATFORM_ROLES.SUPER_ADMIN,
           isActive: true,
+          isEmailVerified: true,
+          isVerifiedAt: new Date(),
         },
       },
       {

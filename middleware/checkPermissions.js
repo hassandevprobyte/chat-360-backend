@@ -18,7 +18,7 @@ const checkPermissions = (resource) => (req, res, next) => {
     throw Boom.forbidden(MESSAGE.error.auth.forbidden);
   }
 
-  if (user.platformRole === PLATFORM_ROLES.SUPER_ADMIN) {
+  if (user.role === PLATFORM_ROLES.SUPER_ADMIN) {
     return next();
   }
 

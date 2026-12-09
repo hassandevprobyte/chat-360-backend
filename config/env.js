@@ -34,6 +34,7 @@ const envSchema = Joi.object({
   OTP_COOLDOWN_MINUTES: Joi.number().integer().min(1).default(1),
 
   WORKSPACE_SLUG_LENGTH: Joi.number().integer().min(4).default(10),
+  WORKSPACE_SLUG_MAX_ATTEMPTS: Joi.number().integer().min(10).default(16),
 
   SMTP_HOST: Joi.string().required(),
   SMTP_PORT: Joi.number().default(587),
@@ -53,7 +54,17 @@ const envSchema = Joi.object({
 
   BODY_LIMIT: Joi.string().default("100kb"),
 
+  UPLOAD_DIRECTORY: Joi.string().default("public/uploads"),
+  UPLOAD_FILE_SIZE: Joi.number().default(5),
+
+  WIDGET_CONFIG_CACHE_TTL: Joi.number().integer().default(300),
+  PRESENCE_TTL: Joi.number().integer().default(90),
+
   WORKER_CONCURRENCY: Joi.number().default(1),
+
+  SUPER_ADMIN_NAME: Joi.string().trim().lowercase().required(),
+  SUPER_ADMIN_EMAIL: Joi.string().email().required(),
+  SUPER_ADMIN_PASSWORD: Joi.string().required(),
 }).unknown(true);
 
 const { value: envVars, error } = envSchema.prefs({ errors: { label: "key" } }).validate(process.env);
@@ -98,6 +109,7 @@ const env = {
   },
   WORKSPACE: {
     SLUG_LENGTH: envVars.WORKSPACE_SLUG_LENGTH,
+    SLUG_MAX_ATTEMPTS: envVars.WORKSPACE_SLUG_MAX_ATTEMPTS,
   },
   SMTP: {
     HOST: envVars.SMTP_HOST,
@@ -128,8 +140,21 @@ const env = {
   BODY: {
     LIMIT: envVars.BODY_LIMIT,
   },
+  UPLOAD: {
+    DIRECTORY: envVars.UPLOAD_DIRECTORY,
+    FILE_SIZE: envVars.UPLOAD_FILE_SIZE,
+  },
+  TTL: {
+    WIDGET_CONFIG_CACHE: envVars.WIDGET_CONFIG_CACHE_TTL,
+    PRESENCE: envVars.PRESENCE_TTL,
+  },
   WORKER: {
     CONCURRENCY: envVars.WORKER_CONCURRENCY,
+  },
+  SUPER_ADMIN: {
+    NAME: envVars.SUPER_ADMIN_NAME,
+    EMAIL: envVars.SUPER_ADMIN_EMAIL,
+    PASSWORD: envVars.SUPER_ADMIN_PASSWORD,
   },
 };
 

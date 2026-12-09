@@ -30,7 +30,7 @@ const handler = (req, res) => {
   });
 };
 
-exports.createLimiter = ({ windowMs, max, prefix, keyGenerator, skip = false }) => {
+exports.createLimiter = ({ windowMs, max, prefix, keyGenerator, skip = () => false }) => {
   return rateLimit({
     windowMs,
     max,

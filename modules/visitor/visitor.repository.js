@@ -30,8 +30,8 @@ exports.createVisitor = async (payload) => {
   return Visitor.create(payload);
 };
 
-exports.upsertVisitor = async (workspaceId, anonymousId, payload) => {
-  return Visitor.findOneAndUpdate({ workspace: workspaceId, anonymousId }, payload, { upsert: true, returnDocument: "after" });
+exports.upsertVisitor = async (filters, payload) => {
+  return Visitor.findOneAndUpdate(filters, payload, { upsert: true, returnDocument: "after", runValidators: true, setDefaultsOnInsert: true });
 };
 
 exports.updateVisitorById = async (visitorId, payload) => {

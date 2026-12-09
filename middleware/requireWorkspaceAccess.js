@@ -10,7 +10,7 @@ const requireWorkspaceAccess = (req, res, next) => {
     throw Boom.badRequest(MESSAGE.error.auth.forbidden);
   }
 
-  if (user.platformRole === PLATFORM_ROLES.SUPER_ADMIN) {
+  if (user.role === PLATFORM_ROLES.SUPER_ADMIN) {
     req.context.workspaceAccess = {
       role: PLATFORM_ROLES.SUPER_ADMIN,
       permissions: PERMISSIONS.SUPER_ADMIN,

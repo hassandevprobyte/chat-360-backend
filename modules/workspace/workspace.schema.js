@@ -11,28 +11,16 @@ exports.getWorkspaceById = Joi.objectId().required();
 exports.getWorkspaceBySlug = Joi.string().trim().length(env.WORKSPACE.SLUG_LENGTH).required();
 
 exports.baseSchema = Joi.object({
-  user: Joi.objectId(),
-  title: Joi.string().trim().lowercase(),
+  title: Joi.string().trim().lowercase().min(2).max(255),
   email: Joi.string().email(),
   website: Joi.string().uri(),
   industry: Joi.string().valid(...Object.values(WORKSPACE.INDUSTRY)),
   companySize: Joi.string().valid(...Object.values(WORKSPACE.COMPANY_SIZE)),
-  description: Joi.string().trim().lowercase().allow(""),
+  description: Joi.string().trim().lowercase().min(2).max(1000).allow(""),
   status: Joi.string()
     .trim()
     .valid(...Object.values(STATUSES.WORKSPACE))
     .default(STATUSES.WORKSPACE.ACTIVE),
-  agents: Joi.array()
-    .items(
-      Joi.object({
-        user: Joi.objectId().required(),
-        role: Joi.string()
-          .valid(...Object.values(WORKSPACE_ROLES))
-          .required(),
-        assignedAt: Joi.date(),
-      }),
-    )
-    .unique("user"),
   settings: Joi.object({
     color: Joi.string()
       .trim()
@@ -42,10 +30,11 @@ exports.baseSchema = Joi.object({
     locale: Joi.string().valid(...Object.values(LOCALES)),
     allowedIPs: Joi.array().items(Joi.string().ip({ version: ["ipv4", "ipv6"] })),
   }),
+  createdBy: Joi.objectId(),
 });
 
 exports.createWorkspace = exports.baseSchema
-  .fork(["user"], (field) => field.required())
+  .fork(["createdBy"], (field) => field.required())
   .fork("title", (schema) => schema.default("untitled"))
   .fork("settings.color", (schema) => schema.default(COLORS.GRAY))
   .fork("settings.timezone", (schema) => schema.default(TIMEZONE.UTC))

@@ -3,7 +3,7 @@ const socket = require("../config/socket");
 const redis = require("../config/redis");
 
 // Realtime
-const { ROOMS } = require("./events");
+const { SOCKET_ROOMS } = require("../common/constants");
 
 const BRIDGE_CHANNEL = redis.redisKey("realtime", "emit");
 
@@ -56,17 +56,17 @@ exports.subscribeBridge = async () => {
 };
 
 exports.toWorkspace = (workspaceId, event, payload) => {
-  emitToRoom(ROOMS.workspace(workspaceId), event, payload);
+  emitToRoom(SOCKET_ROOMS.workspace(workspaceId), event, payload);
 };
 
 exports.toConversation = (conversationId, event, payload) => {
-  emitToRoom(ROOMS.conversation(conversationId), event, payload);
+  emitToRoom(SOCKET_ROOMS.conversation(conversationId), event, payload);
 };
 
 exports.toVisitor = (visitorId, event, payload) => {
-  emitToRoom(ROOMS.visitor(visitorId), event, payload);
+  emitToRoom(SOCKET_ROOMS.visitor(visitorId), event, payload);
 };
 
 exports.toUser = (userId, event, payload) => {
-  emitToRoom(ROOMS.user(userId), event, payload);
+  emitToRoom(SOCKET_ROOMS.user(userId), event, payload);
 };

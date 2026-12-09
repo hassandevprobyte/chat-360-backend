@@ -1,45 +1,34 @@
 const mongoose = require("mongoose");
 
 // Constants
-const { MODELS, STATUSES, PLATFORM_ROLES, WORKSPACE_ROLES } = require("../../common/constants");
+const { MODELS, STATUSES, PLATFORM_ROLES } = require("../../common/constants");
 
-const UserSchema = new mongoose.Schema(
+const schema = new mongoose.Schema(
   {
     name: {
       type: String,
-      lowercase: true,
       trim: true,
+      lowercase: true,
       required: [true, "name is required"],
     },
     email: {
       type: String,
-      lowercase: true,
       trim: true,
-      unique: true,
-      index: true,
+      lowercase: true,
       required: [true, "email is required"],
+    },
+    avatar: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: MODELS.ATTACHMENT,
     },
     password: {
       type: String,
       required: [true, "password is required"],
     },
-    platformRole: {
+    role: {
       type: String,
       enum: Object.values(PLATFORM_ROLES),
       required: [true, "Platform role is required"],
-    },
-    workspaceRole: {
-      type: String,
-      enum: Object.values(WORKSPACE_ROLES),
-      required: function () {
-        return this.platformRole === PLATFORM_ROLES.USER;
-      },
-    },
-    permissions: {
-      type: [String],
-      required: function () {
-        return Boolean(this.workspaceRole);
-      },
     },
     status: {
       type: String,
@@ -54,4 +43,6 @@ const UserSchema = new mongoose.Schema(
   { timestamps: true, versionKey: false },
 );
 
-module.exports = mongoose.model(MODELS.USER, UserSchema);
+schema.index({ email: 1 }, { unique: 1 });
+
+module.exports = mongoose.model(MODELS.USER, schema);

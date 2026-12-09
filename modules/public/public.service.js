@@ -1,12 +1,15 @@
 // Services
 const visitorService = require("../visitor/visitor.service");
 
+// Repositories
+const conversationRepository = require("../conversation/conversation.repository");
+
 // Validations
 const joi = require("../../config/joi");
 const joiSchema = require("./public.schema");
-const websiteValidation = require("../website/website.validation");
 
 // Helpers
+const publicHelpers = require("./public.helper");
 const widgetHelpers = require("../widget/widget.helper");
 const visitortHelpers = require("../visitor/visitor.helper");
 
@@ -34,11 +37,19 @@ exports.createVisitor = async (publicKey, payload, req) => {
     anonymousId: visitor.anonymousId,
   });
 
-  const active = await conversationRepository.findActiveForVisitor(workspace._id, visitor._id);
+  const conversation = await conversationRepository.getConversationByVisitorIdAndWorkspaceId(visitor._id, workspace._id);
 
   return {
     visitorToken,
-    visitor: serializeSelfVisitor(visitor),
-    activeConversation: active ? await visitorConversationPayload(workspace._id, active) : null,
+    visitor: publicHelpers.transformVisitorPayload(visitor),
+    activeConversation: conversation ? await publicHelpers.transformConversationPayload(conversation) : null,
   };
+};
+
+exports.getWidget = async (publicKey, req) => {
+  const { widget, website, worksapce } = await widgetHelpers.resolveByPublicKey(publicKey);
+
+  widgetHelpers.assertOriginAllowed(website, req);
+
+  widgetHelpers.transformPublicWidgetConfig(widget, { website });
 };

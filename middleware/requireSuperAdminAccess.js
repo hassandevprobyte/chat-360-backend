@@ -14,7 +14,7 @@ const requireSuperAdminAccess = asyncHandler(async (req, res, next) => {
 
   const user = await userValidation.throwErrorIfUserDoesNotExist(req.context?.user?._id);
 
-  if (user.platformRole !== PLATFORM_ROLES.SUPER_ADMIN) {
+  if (user.role !== PLATFORM_ROLES.SUPER_ADMIN) {
     throw Boom.unauthorized(message.error.auth.unauthorized);
   }
 

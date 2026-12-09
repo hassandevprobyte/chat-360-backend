@@ -4,8 +4,20 @@ const router = express.Router();
 // Controllers
 const userController = require("./user.controller");
 
-router.route("/").get(userController.getUsersWithPagination).post(userController.createUser);
+// Middlewares
+const uploadMiddleware = require("../../middleware/uploadMiddleware");
+
+// Environment Variables
+const env = require("../../config/env");
+
+const upload = uploadMiddleware({
+  destination: `${env.UPLOAD.DIRECTORY}/user`,
+  uploadType: "fields",
+  field: [{ name: "avatar", maxCount: 1 }],
+});
+
+router.route("/").get(userController.getUsersWithPagination).post(upload, userController.createUser);
 router.route("/all").get(userController.getAllUsers);
-router.route("/:id").get(userController.getUserById).patch(userController.updateUser).delete(userController.deleteUser);
+router.route("/:id").get(userController.getUserById).patch(upload, userController.updateUser).delete(userController.deleteUser);
 
 module.exports = router;

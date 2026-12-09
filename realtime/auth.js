@@ -14,7 +14,7 @@ const widgetHelpers = require("../modules/widget/widget.helper");
 const visitorHelpers = require("../modules/visitor/visitor.helper");
 
 // Events
-const { ROOMS } = require("./events");
+const { SOCKET_ROOMS } = require("../common/constants");
 
 // Environment Variables
 const env = require("../config/env");
@@ -84,7 +84,7 @@ async function joinWorkspace(socket) {
     };
   }
 
-  await socket.join(ROOMS.workspace(workspace.slug));
+  await socket.join(SOCKET_ROOMS.workspace(workspace.slug));
 
   return {
     workspaceAccess,
@@ -106,7 +106,7 @@ async function authenticateWidget(socket) {
     get: (header) => socket.handshake.headers[header.toLowerCase()],
   });
 
-  await websiteValidation.throeErrorIfAllowedDomainDoesNotExist(String(website._id), originHost);
+  await websiteValidation.throwErrorIfAllowedDomainDoesNotExist(String(website._id), originHost);
 
   const visitor = await visitorRepository.findOneInWorkspace(workspace._id, payload.sub);
 

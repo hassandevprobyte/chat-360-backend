@@ -7,10 +7,13 @@ const workspaceController = require("./workspace.controller");
 // Middlewares
 const uploadMiddleware = require("../../middleware/uploadMiddleware");
 
+// Environment Variables
+const env = require("../../config/env");
+
 const upload = uploadMiddleware({
-  destination: "public/uploads/workspace",
+  destination: `${env.UPLOAD.DIRECTORY}/workspace`,
   uploadType: "fields",
-  field: [{ name: "image", maxCount: 1 }],
+  field: [{ name: "avatar", maxCount: 1 }],
 });
 
 router.route("/").get(workspaceController.getWorkspacesWithPagination).post(upload, workspaceController.createWorkspace);

@@ -91,7 +91,7 @@ const clearStatus = async (workspaceId, userId) => {
 
 const visitorKey = (workspaceId, visitorId) => redis.redisKey("presence", "visitor", String(workspaceId), String(visitorId));
 
-const setVisitorOnline = async (workspaceId, visitorId, ttl = env.presence.ttl) => {
+const setVisitorOnline = async (workspaceId, visitorId, ttl = env.TTL.PRESENCE) => {
   await redis.getRedis().set(visitorKey(workspaceId, visitorId), "1", "EX", ttl);
 };
 

@@ -3,6 +3,8 @@ exports.MODELS = Object.freeze({
   AUDIT_LOG: "AuditLog",
   CANNED_RESPONSE: "CannedResponse",
   CONVERSATION: "Conversation",
+  FAQ: "Faq",
+  MEMBERSHIP: "Membership",
   MESSAGE: "Message",
   PICKLIST: "Picklist",
   ROLE: "Role",
@@ -25,6 +27,7 @@ exports.PERMISSIONS = Object.freeze({
     [exports.MODELS.AUDIT_LOG]: ["CREATE", "READ", "UPDATE", "DELETE"],
     [exports.MODELS.CANNED_RESPONSE]: ["CREATE", "READ", "UPDATE", "DELETE"],
     [exports.MODELS.CONVERSATION]: ["CREATE", "READ", "UPDATE", "DELETE"],
+    [exports.MODELS.FAQ]: ["CREATE", "READ", "UPDATE", "DELETE"],
     [exports.MODELS.MESSAGE]: ["CREATE", "READ", "UPDATE", "DELETE"],
     [exports.MODELS.PICKLIST]: ["CREATE", "READ", "UPDATE", "DELETE"],
     [exports.MODELS.ROLE]: ["CREATE", "READ", "UPDATE", "DELETE"],
@@ -40,6 +43,7 @@ exports.PERMISSIONS = Object.freeze({
     [exports.MODELS.AUDIT_LOG]: ["CREATE", "READ", "UPDATE", "DELETE"],
     [exports.MODELS.CANNED_RESPONSE]: ["CREATE", "READ", "UPDATE", "DELETE"],
     [exports.MODELS.CONVERSATION]: ["CREATE", "READ", "UPDATE", "DELETE"],
+    [exports.MODELS.FAQ]: ["CREATE", "READ", "UPDATE", "DELETE"],
     [exports.MODELS.MESSAGE]: ["CREATE", "READ", "UPDATE", "DELETE"],
     [exports.MODELS.PICKLIST]: ["CREATE", "READ", "UPDATE", "DELETE"],
     [exports.MODELS.ROLE]: ["CREATE", "READ", "UPDATE", "DELETE"],
@@ -55,6 +59,7 @@ exports.PERMISSIONS = Object.freeze({
     [exports.MODELS.AUDIT_LOG]: ["CREATE", "READ", "UPDATE", "DELETE"],
     [exports.MODELS.CANNED_RESPONSE]: ["CREATE", "READ", "UPDATE", "DELETE"],
     [exports.MODELS.CONVERSATION]: ["CREATE", "READ", "UPDATE", "DELETE"],
+    [exports.MODELS.FAQ]: ["READ", "UPDATE", "DELETE"],
     [exports.MODELS.MESSAGE]: ["CREATE", "READ", "UPDATE", "DELETE"],
     [exports.MODELS.PICKLIST]: ["CREATE", "READ", "UPDATE", "DELETE"],
     [exports.MODELS.ROLE]: ["CREATE", "READ", "UPDATE", "DELETE"],
@@ -70,6 +75,7 @@ exports.PERMISSIONS = Object.freeze({
     [exports.MODELS.AUDIT_LOG]: ["CREATE", "READ", "UPDATE", "DELETE"],
     [exports.MODELS.CANNED_RESPONSE]: ["CREATE", "READ", "UPDATE", "DELETE"],
     [exports.MODELS.CONVERSATION]: ["CREATE", "READ", "UPDATE"],
+    [exports.MODELS.FAQ]: ["READ", "UPDATE", "DELETE"],
     [exports.MODELS.MESSAGE]: ["CREATE", "READ", "UPDATE", "DELETE"],
     [exports.MODELS.TAG]: ["CREATE", "READ", "UPDATE"],
     [exports.MODELS.USER]: ["READ"],
@@ -83,6 +89,7 @@ exports.PERMISSIONS = Object.freeze({
     [exports.MODELS.AUDIT_LOG]: ["READ"],
     [exports.MODELS.CANNED_RESPONSE]: ["READ"],
     [exports.MODELS.CONVERSATION]: ["READ"],
+    [exports.MODELS.FAQ]: ["READ"],
     [exports.MODELS.MESSAGE]: ["READ"],
     [exports.MODELS.PICKLIST]: ["READ"],
     [exports.MODELS.ROLE]: ["READ"],
@@ -161,6 +168,15 @@ exports.MESSAGE = Object.freeze({
     },
     conversation: {
       notFound: "conversation not found",
+    },
+    faq: {
+      notFound: "FAQ not found",
+      alreadyExists: "FAQ already exists",
+      maxPerUser: "your maximum number of FAQs has been reached",
+    },
+    membership: {
+      notFound: "membership not found",
+      alreadyExists: "membership already exists",
     },
     message: {
       notFound: "message not found",
@@ -731,6 +747,7 @@ exports.SCOPE = Object.freeze({
 });
 
 exports.STATUSES = Object.freeze({
+  MEMBERSHIP: { ACTIVE: "active", PENDING: "pending", SUSPENDED: "suspended" },
   WORKSPACE: { ACTIVE: "active", ARCHIVED: "archived", SUSPENDED: "suspended" },
   USER: { ACTIVE: "active", BLOCKED: "blocked", SUSPENDED: "suspended" },
   CONVERSATION: { OPEN: "open", PENDING: "pending", CLOSED: "closed" },
@@ -775,3 +792,46 @@ exports.WORKSPACE = Object.freeze({
     ENTERPRISE: "1000+",
   },
 });
+
+exports.SOCKET_EVENTS = Object.freeze({
+  CONVERSATION_CREATED: "conversation.created",
+  CONVERSATION_UPDATED: "conversation.updated",
+  CONVERSATION_ASSIGNED: "conversation.assigned",
+  CONVERSATION_CLOSED: "conversation.closed",
+  CONVERSATION_REOPENED: "conversation.reopened",
+
+  MESSAGE_CREATED: "message.created",
+  MESSAGE_UPDATED: "message.updated",
+  MESSAGE_READ: "message.read",
+
+  TYPING_START: "typing.start",
+  TYPING_STOP: "typing.stop",
+
+  VISITOR_ONLINE: "visitor.online",
+  VISITOR_OFFLINE: "visitor.offline",
+  VISITOR_UPDATED: "visitor.updated",
+
+  AGENT_ONLINE: "agent.online",
+  AGENT_AWAY: "agent.away",
+  AGENT_OFFLINE: "agent.offline",
+
+  NOTIFICATION_CREATED: "notification.created",
+  WIDGET_CONFIG_UPDATED: "widget.config_updated",
+});
+
+exports.SOCKET_ROOMS = Object.freeze({
+  workspace: (workspaceId) => `workspace:${workspaceId}`,
+  conversation: (conversationId) => `conversation:${conversationId}`,
+  visitor: (visitorId) => `visitor:${visitorId}`,
+  user: (userId) => `user:${userId}`,
+});
+
+exports.FAQ = Object.freeze({
+  MAX_PER_WORKSPACE: 100,
+});
+
+exports.MIME_TYPES = {
+  IMAGES: ["image/jpeg", "image/png", "image/webp", "image/bmp"],
+  VIDEOS: ["video/mp4", "video/webm", "video/quicktime", "video/mpeg"],
+  DOCUMENTS: ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
+};

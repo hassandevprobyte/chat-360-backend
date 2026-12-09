@@ -1,49 +1,60 @@
+const Boom = require("@hapi/boom");
 const multer = require("multer");
 const path = require("path");
-const crypto = require("crypto");
 const fs = require("fs");
-const Boom = require("@hapi/boom");
 
-const MIME_GROUPS = {
-  IMAGES: ["image/jpeg", "image/png", "image/webp"],
-  VIDEOS: ["video/mp4", "video/quicktime", "video/webm", "video/3gpp"], // quicktime = iPhone .mov
-  DOCUMENTS: ["application/pdf", "text/csv"],
-};
+// Environment Variables
+const env = require("../config/env");
 
-/**
- * @param {Object} options
- * @param {string|function} options.destination - folder path string or function(req, file) => path
- * @param {"single"|"array"|"fields"} options.uploadType - type of upload
- * @param {string|Array} options.field - field name or array of field configs (for "fields")
- * @param {Array<string>} options.allowedMimeTypes - allowed MIME types
- * @param {number} options.maxFileSize - max file size in bytes
- */
-const uploadMiddleware = ({
-  destination,
-  uploadType = "single",
-  field,
-  allowedMimeTypes = [...MIME_GROUPS.IMAGES, ...MIME_GROUPS.DOCUMENTS, ...MIME_GROUPS.VIDEOS],
-  maxFileSize = 5 * 1024 * 1024,
-}) => {
-  if (!destination) throw Boom.badImplementation("Upload destination is required");
+// Common
+const { MIME_TYPES } = require("../common/constants");
+const generators = require("../common/generators");
+
+const uploadMiddleware = ({ destination, uploadType = "single", field, allowedMimeTypes = MIME_TYPES.IMAGES, maxFileSize = Number(env.UPLOAD.FILE_SIZE) * 1024 * 1024 }) => {
+  if (!destination) {
+    throw Boom.badImplementation("Upload destination is required");
+  }
+
+  if (!["single", "array", "fields"].includes(uploadType)) {
+    throw Boom.badImplementation("Invalid upload type");
+  }
+
+  if (!Array.isArray(allowedMimeTypes) || !allowedMimeTypes.length) {
+    throw Boom.badImplementation("Allowed MIME types are required");
+  }
+
+  if (!Number.isInteger(maxFileSize) || maxFileSize <= 0) {
+    throw Boom.badImplementation("Invalid maximum file size");
+  }
 
   const storage = multer.diskStorage({
-    destination: (req, file, cb) => {
+    destination: async (req, file, cb) => {
       try {
-        let uploadPath = typeof destination === "function" ? destination(req, file) : destination;
+        const uploadPath = typeof destination === "function" ? destination(req, file) : destination;
 
-        fs.mkdirSync(uploadPath, { recursive: true });
+        if (typeof uploadPath !== "string" || !uploadPath.trim()) {
+          throw Boom.badImplementation("Invalid upload destination");
+        }
+
+        await fs.promises.mkdir(uploadPath, { recursive: true });
 
         cb(null, uploadPath);
       } catch (err) {
         cb(Boom.internal("Failed to create upload directory"));
       }
     },
+
     filename: (req, file, cb) => {
       try {
-        const uniqueSuffix = crypto.randomBytes(8).toString("hex");
-        const filename = `${uniqueSuffix}${path.extname(file.originalname)}`;
-        cb(null, filename);
+        const extension = path.extname(file.originalname).toLowerCase();
+
+        if (!/^\.[a-z0-9]{1,10}$/.test(extension)) {
+          return cb(Boom.badRequest("Invalid file extension"));
+        }
+
+        const suffix = generators.generateRandomToken({ prefix: "uploads", bytes: 8, encoding: "hex" });
+
+        cb(null, `${suffix}${extension}`);
       } catch (err) {
         cb(Boom.internal("Failed to generate file name"));
       }
