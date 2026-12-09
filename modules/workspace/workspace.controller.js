@@ -51,7 +51,7 @@ exports.getWorkspaceById = asyncHandler(async (req, res) => {
 });
 
 // @desc    Create a new workspace
-// @route   POST /api/v1/workspace
+// @route   POST /api/v1/workspaces
 // @access  Private
 exports.createWorkspace = asyncHandler(async (req, res) => {
   const payload = {
@@ -109,7 +109,7 @@ exports.updateWorkspace = asyncHandler(async (req, res) => {
 // @route   DELETE /api/v1/workspaces/:id
 // @access  Private
 exports.deleteWorkspace = asyncHandler(async (req, res) => {
-  await workspaceScope.authorizeByScope(req.context?.user?._id, req.context?.workspace?._id);
+  await workspaceScope.authorizeByScope(req.context?.user, req.context?.workspace?._id);
 
   const data = await workspaceService.deleteWorkspace(req?.context?.workspace?._id || req.params.id);
 

@@ -16,8 +16,6 @@ const upload = uploadMiddleware({
   field: [{ name: "avatar", maxCount: 1 }],
 });
 
-router.route("/").get(workspaceController.getWorkspacesWithPagination).post(upload, workspaceController.createWorkspace);
-router.route("/all").get(workspaceController.getAllWorkspaces);
-router.route("/:id").patch(upload, workspaceController.updateWorkspace).delete(workspaceController.deleteWorkspace);
+router.route("/").get(workspaceController.getWorkspaceById).patch(upload, workspaceController.updateWorkspace);
 
 module.exports = router;

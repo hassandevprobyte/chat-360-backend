@@ -17,7 +17,7 @@ const { MODELS } = require("../common/constants");
 // Admin routes
 const platformRoutes = [
   { path: "/users", resource: MODELS.USER, route: require("./user/user.route") },
-  { path: "/workspaces", resource: MODELS.WORKSPACE, route: require("./workspace/workspace.route") },
+  { path: "/workspaces", resource: MODELS.WORKSPACE, route: require("./workspace/workspace.platform.route") },
 ];
 
 // Workspace routes
