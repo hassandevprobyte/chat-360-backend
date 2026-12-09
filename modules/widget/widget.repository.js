@@ -1,6 +1,13 @@
 const Widget = require("./widget.model");
 
-const POPULATION_PIPELINE = [{ path: "workspace" }, { path: "website" }];
+const POPULATION_PIPELINE = [
+  { path: "workspace" },
+  { path: "website" },
+  { path: "settings.header.logo" },
+  { path: "settings.header.avatar" },
+  { path: "settings.branding.logo" },
+  { path: "settings.faqs" },
+];
 
 exports.getAllWidgets = async (filters) => {
   return Widget.find(filters).sort({ createdAt: -1 }).populate(POPULATION_PIPELINE).lean();

@@ -94,10 +94,12 @@ const widgetSettingsSchema = {
   },
   header: {
     logo: {
-      type: String,
+      type: mongoose.Schema.Types.ObjectId,
+      ref: MODELS.ATTACHMENT,
     },
     avatar: {
-      type: String,
+      type: mongoose.Schema.Types.ObjectId,
+      ref: MODELS.ATTACHMENT,
     },
     title: {
       type: String,
@@ -176,8 +178,8 @@ const widgetSettingsSchema = {
       default: true,
     },
     logo: {
-      type: String,
-      default: null,
+      type: mongoose.Schema.Types.ObjectId,
+      ref: MODELS.ATTACHMENT,
     },
     text: {
       type: String,
@@ -188,6 +190,12 @@ const widgetSettingsSchema = {
       default: null,
     },
   },
+  faqs: [
+    {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: MODELS.FAQ,
+    },
+  ],
   locale: {
     type: String,
     enum: Object.values(LOCALES),

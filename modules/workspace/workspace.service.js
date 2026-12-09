@@ -17,7 +17,7 @@ const userValidation = require("../user/user.validation");
 const attachmentHelpers = require("../attachment/attachment.helper");
 const workspaceHelpers = require("./workspace.helper");
 
-// Utils
+// Commons
 const removeUploadedFiles = require("../../common/utils/removeUploadedFiles");
 
 // Commons

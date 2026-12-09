@@ -22,6 +22,12 @@ exports.getFaqByIdAndWorkspaceId = async (faqId, workspaceId) => {
   return Faq.findOne({ _id: faqId, workspace: workspaceId }).populate(POPULATION_PIPELINE).lean();
 };
 
+exports.getFaqsByIdsAndWorkspaceId = async (faqIds, workspaceId) => {
+  return Faq.find({ _id: { $in: faqIds }, workspace: workspaceId })
+    .populate(POPULATION_PIPELINE)
+    .lean();
+};
+
 exports.getFaqByWorkspaceId = async (workspaceId) => {
   return Faq.findOne({ workspace: workspaceId }).populate(POPULATION_PIPELINE).lean();
 };

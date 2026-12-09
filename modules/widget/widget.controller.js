@@ -57,7 +57,16 @@ exports.createWidget = asyncHandler(async (req, res) => {
     deletedAt: req.body.deletedAt,
   };
 
-  const data = await widgetService.createWidget(payload);
+  const attachmentPayload = {
+    files: {
+      headerLogo: req.files?.headerLogo,
+      headerAvatar: req.files?.headerAvatar,
+      brandLogo: req.files?.brandLogo,
+    },
+    uploadedBy: req.context.user._id,
+  };
+
+  const data = await widgetService.createWidget(payload, attachmentPayload);
 
   res.status(201).json(data);
 });
@@ -74,7 +83,16 @@ exports.updateWidget = asyncHandler(async (req, res) => {
     settings: req.body.settings,
   };
 
-  const data = await widgetService.updateWidget(payload);
+  const attachmentPayload = {
+    files: {
+      headerLogo: req.files?.headerLogo,
+      headerAvatar: req.files?.headerAvatar,
+      brandLogo: req.files?.brandLogo,
+    },
+    uploadedBy: req.context.user._id,
+  };
+
+  const data = await widgetService.updateWidget(payload, attachmentPayload);
 
   res.status(200).json(data);
 });

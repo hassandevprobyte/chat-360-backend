@@ -4,8 +4,20 @@ const router = express.Router();
 // Controllers
 const widgetController = require("./widget.controller");
 
-router.route("/").get(widgetController.getWidgetsWithPagination).post(widgetController.createWidget);
+// Middlewares
+const uploadMiddleware = require("../../middleware/uploadMiddleware");
+
+// Environment Variables
+const env = require("../../config/env");
+
+const upload = uploadMiddleware({
+  destination: `${env.UPLOAD.DIRECTORY}/widget`,
+  uploadType: "fields",
+  field: [{ name: "headerLogo", maxCount: 1 }, { name: "headerAvatar", maxCount: 1 }, , { name: "brandLogo", maxCount: 1 }],
+});
+
+router.route("/").get(widgetController.getWidgetsWithPagination).post(upload, widgetController.createWidget);
 router.route("/all").get(widgetController.getAllWidgets);
-router.route("/:id").get(widgetController.getWidgetById).patch(widgetController.updateWidget).delete(widgetController.deleteWidget);
+router.route("/:id").get(widgetController.getWidgetById).patch(upload, widgetController.updateWidget).delete(widgetController.deleteWidget);
 
 module.exports = router;

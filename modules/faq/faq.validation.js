@@ -18,6 +18,16 @@ exports.throwErrorIfFAQDoesNotExistInContextOfWorkspace = async (faqId, workspac
   return faq;
 };
 
+exports.throwErrorIfAnyFAQDoesNotExistInContextOfWorkspace = async (faqIds, workspaceId) => {
+  const faq = await faqRepository.getFaqsByIdsAndWorkspaceId(faqIds, workspaceId);
+
+  if (!faq) {
+    throw Boom.notFound(MESSAGE.error.faq.notFound);
+  }
+
+  return faq;
+};
+
 exports.throwErrorIfFAQQuestionExistsInContextOfWorkspace = async (question, workspaceId) => {
   const faq = await faqRepository.getFaqByQuestionAndWorkspaceId(question, workspaceId);
 
