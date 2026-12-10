@@ -6,8 +6,6 @@ const faqRepository = require("./faq.repository");
 // Constants
 const { FAQ, MESSAGE } = require("../../common/constants");
 
-exports.MAX_SHORTCUTS_PER_USER = 300;
-
 exports.throwErrorIfFAQDoesNotExistInContextOfWorkspace = async (faqId, workspaceId) => {
   const faq = await faqRepository.getFaqByIdAndWorkspaceId(faqId, workspaceId);
 

@@ -4,6 +4,7 @@ exports.MODELS = Object.freeze({
   CANNED_RESPONSE: "CannedResponse",
   CONVERSATION: "Conversation",
   FAQ: "Faq",
+  INVITATION: "Invitation",
   MEMBERSHIP: "Membership",
   MESSAGE: "Message",
   PICKLIST: "Picklist",
@@ -179,13 +180,17 @@ exports.MESSAGE = Object.freeze({
       alreadyExists: "FAQ already exists",
       maxPerUser: "your maximum number of FAQs has been reached",
     },
+    invitation: {
+      notFound: "Invitation not found",
+      alreadyExists: "Invitation already exists",
+    },
     membership: {
-      notFound: "membership not found",
-      alreadyExists: "membership already exists",
+      notFound: "Membership not found",
+      alreadyExists: "Membership already exists",
       lastOwner: "Membership of last workspace owner cannot be removed",
     },
     message: {
-      notFound: "message not found",
+      notFound: "Message not found",
     },
     otp: {
       alreadyExists: "Otp already exists",
@@ -213,26 +218,26 @@ exports.MESSAGE = Object.freeze({
       assignedOnUser: "Role is assigned on user",
     },
     tag: {
-      notFound: "tag not found",
-      alreadyExists: "tag already exists",
+      notFound: "Tag not found",
+      alreadyExists: "Tag already exists",
     },
     user: {
       notFound: "User not found",
       emailExists: "User email already exists",
     },
     visitor: {
-      notFound: "visitor not found",
-      alreadyExists: "visitor already exists",
+      notFound: "Visitor not found",
+      alreadyExists: "Visitor already exists",
     },
     website: {
-      notFound: "website not found",
-      domainExists: "website domain already exists",
-      inActive: "website is inactive",
-      allowedDomainNotFound: "website allowed domain not found",
+      notFound: "Website not found",
+      domainExists: "Website domain already exists",
+      inActive: "Website is inactive",
+      allowedDomainNotFound: "Website allowed domain not found",
     },
     widget: {
-      notFound: "widget not found",
-      inActive: "widget is inactive",
+      notFound: "Widget not found",
+      inActive: "Widget is inactive",
     },
     workspace: {
       notFound: "Workspace not found",
@@ -759,6 +764,7 @@ exports.STATUSES = Object.freeze({
   WEBSITE: { ACTIVE: "active", INACTIVE: "inactive", PENDING: "pending" },
   VERIFICATION: { UNVERIFIED: "unverified", PENDING: "pending", VERIFIED: "verified", FAILED: "failed" },
   PRESENCE: { ONLINE: "online", AWAY: "away", OFFLINE: "offline" },
+  INVITATION: { PENDING: "pending", ACCEPTED: "accepted", REVOKED: "revoked", EXPIRED: "expired" },
 });
 
 exports.WIDGET = Object.freeze({

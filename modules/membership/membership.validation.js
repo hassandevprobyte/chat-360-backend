@@ -37,7 +37,7 @@ exports.throwErrorIfMembershipUserExistsInContextOfWorkspace = async (userId, wo
 exports.throwErrorIfMembershipOfLastWorkspaceOwnerIsBeingDeleted = async (workspaceId) => {
   const memberships = await membershipRepository.getMembershipsCount({ workspace: workspaceId, role: WORKSPACE_ROLES.OWNER });
 
-  if (memberships.length <= 1) {
+  if (memberships <= 1) {
     throw Boom.badRequest(message.error.membership.lastOwner);
   }
 };

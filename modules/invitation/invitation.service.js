@@ -1,0 +1,193 @@
+const Boom = require("@hapi/boom");
+const lodash = require("lodash");
+
+// Services
+const membershipService = require("../membership/membership.service");
+
+// Repositories
+const invitationRepository = require("./invitation.repository");
+
+// Validators
+const joi = require("../../config/joi");
+const joiSchema = require("./invitation.schema");
+const invitationValidation = require("./invitation.validation");
+const userValidation = require("../user/user.validation");
+const workspaceValidation = require("../workspace/workspace.validation");
+const membershipValidation = require("../membership/membership.validation");
+
+// Helpers
+const emailHelpers = require("../../common/helpers/emailHelpers");
+
+// Environment Variables
+const env = require("../../config/env");
+
+// Commons
+const generators = require("../../common/generators");
+const encryption = require("../../common/utils/encryption");
+const { STATUSES } = require("../../common/constants");
+
+exports.getAllInvitations = async (filters) => {
+  return invitationRepository.getAllInvitations(filters);
+};
+
+exports.getInvitationsWithPagination = async (payload) => {
+  const { filters, page, pageSize, sort } = payload;
+  const offset = (page - 1) * pageSize;
+
+  const [invitations, totalCount] = await Promise.all([
+    invitationRepository.getInvitationsWithPagination(filters, offset, pageSize, sort),
+    invitationRepository.getInvitationCount(filters),
+  ]);
+
+  const meta = {
+    totalCount,
+    totalPages: Math.ceil(totalCount / pageSize),
+    page,
+    pageSize,
+  };
+
+  return { data: invitations, meta };
+};
+
+exports.getInvitationById = async (payload) => {
+  const validatedPayload = joi.validate(payload, joiSchema.getInvitationById);
+
+  return invitationValidation.throwErrorIfInvitationDoesNotExistInContextOfWorkspace(validatedPayload.id, validatedPayload.workspace);
+};
+
+exports.createInvitation = async (payload) => {
+  const validatedPayload = joi.validate(payload, joiSchema.createInvitation);
+
+  const workspace = await workspaceValidation.throwErrorIfWorkspaceDoesNotExist(validatedPayload.workspace);
+  await userValidation.throwErrorIfUserDoesNotExist(validatedPayload.invitedBy);
+  await membershipValidation.throwErrorIfMembershipUserDoesNotExistInContextOfWorkspace(validatedPayload.invitedBy, validatedPayload.workspace);
+
+  const token = generators.generateRandomToken({ prefix: "invite", bytes: 16, encoding: "base64url" });
+  validatedPayload.tokenHash = encryption.encrypt(token);
+
+  const now = new Date();
+  now.setDate(now.getDate() + 5);
+
+  validatedPayload.expiresAt = now;
+
+  const invitation = invitationRepository.createInvitation(validatedPayload);
+  const invitationUrl = `${env.APP_URL}/invitations/accept?token=${token}`;
+
+  const smtp = {
+    host: env.SMTP.HOST,
+    port: env.SMTP.PORT,
+    user: env.SMTP.USER,
+    pass: env.SMTP.PASSWORD,
+  };
+
+  const emailMessage = {
+    to: validatedPayload.email,
+    from: smtp.user,
+    subject: `Invitation to join ${workspace.title}`,
+    html: `
+      <p>Hey ${validatedPayload.email.split("@")[0] || "there"},</p>
+      <p>You have been invited to join <strong>${workspace.title}</strong>.</p>
+      <p>Please click the link below to accept your invitation:</p>
+      <p><a href="${invitationUrl}">Accept Invitation</a></p>
+      <p>This invitation will expire in 5 days.</p>
+      <p>Best regards,<br>${env.APP_NAME} Team</p>
+    `,
+    priority: "high",
+    headers: {
+      Importance: "high",
+      Priority: "urgent",
+      "X-Priority": "1",
+      "X-MSMail-Priority": "High",
+    },
+    messageId: `<${Date.now()}-${invitation._id}@${smtp.host}>`,
+    date: new Date(),
+  };
+
+  await emailHelpers.sendMail(emailMessage, smtp);
+
+  return invitation;
+};
+
+exports.acceptInvitation = async (payload) => {
+  const validatedPayload = joi.validate(payload, joiSchema.acceptInvitation);
+
+  const tokenHash = encryption.encrypt(validatedPayload.token);
+
+  const invitation = await invitationRepository.getInvitationByTokenHash(tokenHash);
+
+  if (!invitation || invitation.expiresAt <= new Date()) {
+    throw Boom.badRequest("Invitation is invalid or expired.");
+  }
+
+  const user = await userValidation.throwErrorIfUserDoesNotExist(validatedPayload.user);
+
+  if (invitation.email !== user?.email) {
+    throw Boom.forbidden("This invitation belongs to another email address.");
+  }
+
+  if (!user?.isEmailVerified) {
+    throw Boom.forbidden("Please verify your email first.");
+  }
+
+  const membershipPayload = {
+    workspace: invitation.workspace,
+    user: user?._id,
+    role: invitation.role,
+    joinedAt: new Date(),
+  };
+
+  const membership = await membershipService.createMembership(membershipPayload);
+
+  await invitationRepository.updateInvitationById(invitation._id, {
+    status: STATUSES.INVITATION.ACCEPTED,
+    acceptedAt: new Date(),
+  });
+
+  return membership;
+};
+
+exports.updateInvitation = async (payload) => {
+  const validatedPayload = joi.validate(payload, joiSchema.updateInvitation);
+
+  const existingInvitation = await invitationValidation.throwErrorIfInvitationDoesNotExistInContextOfWorkspace(validatedPayload.id, validatedPayload.workspace);
+
+  const updatePayload = {};
+
+  if (validatedPayload.email && validatedPayload.email !== existingInvitation?.email) {
+    updatePayload.email = validatedPayload.email;
+  }
+
+  if (validatedPayload.role && validatedPayload.role !== existingInvitation?.role) {
+    updatePayload.role = validatedPayload.role;
+  }
+
+  if (validatedPayload.status && validatedPayload.status !== existingInvitation?.status) {
+    updatePayload.status = validatedPayload.status;
+  }
+
+  if (validatedPayload.expiresAt && validatedPayload.expiresAt !== existingInvitation?.expiresAt) {
+    updatePayload.expiresAt = validatedPayload.expiresAt;
+  }
+
+  if (validatedPayload.acceptedAt && validatedPayload.acceptedAt !== existingInvitation?.acceptedAt) {
+    updatePayload.acceptedAt = validatedPayload.acceptedAt;
+  }
+
+  if (validatedPayload.metadata && !lodash.isEqual(validatedPayload.metadata, existingInvitation?.metadata)) {
+    updatePayload.metadata = validatedPayload.metadata;
+  }
+
+  if (!Object.keys(updatePayload).length) return existingInvitation;
+
+  return invitationRepository.updateInvitationById(validatedPayload.id, updatePayload);
+};
+
+exports.deleteInvitation = async (payload) => {
+  const validatedPayload = joi.validate(payload, joiSchema.getInvitationById);
+
+  await invitationValidation.throwErrorIfInvitationDoesNotExistInContextOfWorkspace(validatedPayload.id, validatedPayload.workspace);
+
+  await invitationRepository.deleteInvitationById(validatedPayload.id);
+
+  return { deletedId: validatedPayload.id };
+};

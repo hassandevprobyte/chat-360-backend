@@ -28,6 +28,7 @@ const workspaceRoutes = [
   { path: "/canned-responses", resource: MODELS.CANNED_RESPONSE, route: require("./cannedResponse/cannedResponse.route") },
   { path: "/conversations", resource: MODELS.CONVERSATION, route: require("./conversation/conversation.route") },
   { path: "/faqs", resource: MODELS.FAQ, route: require("./faq/faq.route") },
+  { path: "/invitations", resource: MODELS.INVITATION, route: require("./invitation/invitation.route") },
   { path: "/memberships", resource: MODELS.MEMBERSHIP, route: require("./membership/membership.route") },
   { path: "/messages", resource: MODELS.MESSAGE, route: require("./message/message.route") },
   { path: "/tags", resource: MODELS.TAG, route: require("./tag/tag.route") },

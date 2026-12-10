@@ -24,14 +24,6 @@ exports.throwErrorIfWorkspaceExists = async (workspaceId) => {
   }
 };
 
-exports.throwErrorIfWorkspaceUserExists = async (userId) => {
-  const workspace = await workspaceRepository.getWorkspaceByUserId(userId);
-
-  if (workspace) {
-    throw Boom.conflict(message.error.workspace.alreadyExists);
-  }
-};
-
 exports.throwErrorIfWorkspaceSlugDoesNotExist = async (slug) => {
   const workspace = await workspaceRepository.getWorkspaceBySlug(slug);
 

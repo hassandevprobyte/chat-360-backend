@@ -21,7 +21,7 @@ const workspaceHelpers = require("./workspace.helper");
 const removeUploadedFiles = require("../../common/utils/removeUploadedFiles");
 
 // Commons
-const { MODELS, STATUSES, WORKSPACE_ROLES } = require("../../common/constants");
+const { MODELS, WORKSPACE_ROLES } = require("../../common/constants");
 
 exports.getAllWorkspaces = async (filters) => {
   return workspaceRepository.getAllWorkspaces(filters);
@@ -144,6 +144,8 @@ exports.updateWorkspace = async (payload, attachmentPayload = {}) => {
 
 exports.deleteWorkspace = async (workspaceId) => {
   joi.validate(workspaceId, joiSchema.getWorkspaceById);
+
+  console.log("Workspace ID => ", workspaceId);
 
   await workspaceValidation.throwErrorIfWorkspaceDoesNotExist(workspaceId);
   await attachmentService.deleteAttachmentsByResource(MODELS.WORKSPACE, workspaceId);
