@@ -1,5 +1,3 @@
-const lodash = require("lodash");
-
 // Repositories
 const membershipRepository = require("./membership.repository");
 
@@ -58,14 +56,6 @@ exports.updateMembership = async (payload) => {
     updatePayload.role = validatedPayload.role;
   }
 
-  if (validatedPayload.status && validatedPayload.status !== existingMembership?.status) {
-    updatePayload.status = validatedPayload.status;
-  }
-
-  if (validatedPayload.isActive && validatedPayload.isActive !== existingMembership?.isActive) {
-    updatePayload.isActive = validatedPayload.isActive;
-  }
-
   if (validatedPayload.joinedAt && validatedPayload.joinedAt !== existingMembership?.joinedAt) {
     updatePayload.joinedAt = validatedPayload.joinedAt;
   }
@@ -79,7 +69,7 @@ exports.deleteMembership = async (payload) => {
   const validatedPayload = joi.validate(payload, joiSchema.getMembershipById);
 
   await membershipValidation.throwErrorIfMembershipDoesNotExistInContextOfWorkspace(validatedPayload.id, validatedPayload.workspace);
-
+  await membershipValidation.throwErrorIfMembershipOfLastWorkspaceOwnerIsBeingDeleted(validatedPayload.workspace);
   await membershipRepository.deleteMembershipById(validatedPayload.id);
 
   return { deletedId: validatedPayload.id };

@@ -60,8 +60,6 @@ exports.createWorkspace = async (payload, attachmentPayload = {}) => {
       workspace: workspace._id,
       user: validatedPayload.createdBy,
       role: WORKSPACE_ROLES.OWNER,
-      status: STATUSES.MEMBERSHIP.ACTIVE,
-      isActive: true,
       joinedAt: new Date(),
     });
 

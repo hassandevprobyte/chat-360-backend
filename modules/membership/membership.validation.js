@@ -4,7 +4,7 @@ const Boom = require("@hapi/boom");
 const membershipRepository = require("./membership.repository");
 
 // Constants
-const { MESSAGE: message } = require("../../common/constants");
+const { MESSAGE: message, WORKSPACE_ROLES } = require("../../common/constants");
 
 exports.throwErrorIfMembershipDoesNotExistInContextOfWorkspace = async (membershipId, workspaceId) => {
   const membership = await membershipRepository.getMembershipByIdAndWorkspaceId(membershipId, workspaceId);
@@ -31,5 +31,13 @@ exports.throwErrorIfMembershipUserExistsInContextOfWorkspace = async (userId, wo
 
   if (membership) {
     throw Boom.notFound(message.error.membership.alreadyExists);
+  }
+};
+
+exports.throwErrorIfMembershipOfLastWorkspaceOwnerIsBeingDeleted = async (workspaceId) => {
+  const memberships = await membershipRepository.getMembershipsCount({ workspace: workspaceId, role: WORKSPACE_ROLES.OWNER });
+
+  if (memberships.length <= 1) {
+    throw Boom.badRequest(message.error.membership.lastOwner);
   }
 };

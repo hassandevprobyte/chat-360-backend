@@ -19,7 +19,7 @@ exports.scope = async (authUser) => {
       return {};
 
     case PLATFORM_ROLES.USER:
-      const memberships = await membershipRepository.getActiveMembershipsByuserId(authUser._id);
+      const memberships = await membershipRepository.getMembershipsByuserId(authUser._id);
       const workspaceIds = memberships.map(({ workspace }) => workspace._id);
       return { _id: { $in: workspaceIds } };
 

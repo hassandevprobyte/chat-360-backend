@@ -32,6 +32,7 @@ exports.PERMISSIONS = Object.freeze({
     [exports.MODELS.CANNED_RESPONSE]: ["CREATE", "READ", "UPDATE", "DELETE"],
     [exports.MODELS.CONVERSATION]: ["CREATE", "READ", "UPDATE", "DELETE"],
     [exports.MODELS.FAQ]: ["CREATE", "READ", "UPDATE", "DELETE"],
+    [exports.MODELS.MEMBERSHIP]: ["CREATE", "READ", "UPDATE", "DELETE"],
     [exports.MODELS.MESSAGE]: ["CREATE", "READ", "UPDATE", "DELETE"],
     [exports.MODELS.PICKLIST]: ["CREATE", "READ", "UPDATE", "DELETE"],
     [exports.MODELS.ROLE]: ["CREATE", "READ", "UPDATE", "DELETE"],
@@ -181,6 +182,7 @@ exports.MESSAGE = Object.freeze({
     membership: {
       notFound: "membership not found",
       alreadyExists: "membership already exists",
+      lastOwner: "Membership of last workspace owner cannot be removed",
     },
     message: {
       notFound: "message not found",
@@ -751,7 +753,6 @@ exports.SCOPE = Object.freeze({
 });
 
 exports.STATUSES = Object.freeze({
-  MEMBERSHIP: { ACTIVE: "active", PENDING: "pending", SUSPENDED: "suspended" },
   WORKSPACE: { ACTIVE: "active", ARCHIVED: "archived", SUSPENDED: "suspended" },
   USER: { ACTIVE: "active", BLOCKED: "blocked", SUSPENDED: "suspended" },
   CONVERSATION: { OPEN: "open", PENDING: "pending", CLOSED: "closed" },

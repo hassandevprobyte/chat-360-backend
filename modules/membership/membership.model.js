@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
 
 // Commons
-const { MODELS, STATUSES, WORKSPACE_ROLES } = require("../../common/constants");
+const { MODELS, WORKSPACE_ROLES } = require("../../common/constants");
 
 const schema = new mongoose.Schema(
   {
@@ -19,15 +19,6 @@ const schema = new mongoose.Schema(
       type: String,
       enum: Object.values(WORKSPACE_ROLES),
       required: [true, "role is required"],
-    },
-    status: {
-      type: String,
-      enum: Object.values(STATUSES.MEMBERSHIP),
-      default: STATUSES.MEMBERSHIP.PENDING,
-    },
-    isActive: {
-      type: Boolean,
-      default: false,
     },
     joinedAt: {
       type: Date,
