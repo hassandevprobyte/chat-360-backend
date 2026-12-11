@@ -23,7 +23,7 @@ exports.createInvitation = exports.baseSchema
   .fork(["workspace", "email", "role", "invitedBy"], (schema) => schema.required())
   .fork("status", (schema) => schema.default(STATUSES.INVITATION.PENDING));
 
-exports.updateInvitation = exports.baseSchema.append({ id: Joi.objectId().required() }).fork(["invitedBy"], (schema) => schema.strip());
+exports.updateInvitation = exports.baseSchema.append({ id: Joi.objectId().required() }).fork(["email", "role", "acceptedAt", "invitedBy"], (schema) => schema.strip());
 
 exports.acceptInvitation = Joi.object({
   token: Joi.string().max(1000).required(),

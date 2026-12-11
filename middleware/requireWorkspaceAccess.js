@@ -1,7 +1,7 @@
 const Boom = require("@hapi/boom");
 const asyncHandler = require("express-async-handler");
 
-// repositories
+// Repositories
 const membershipReposotory = require("../modules/membership/membership.repository");
 
 // Constants

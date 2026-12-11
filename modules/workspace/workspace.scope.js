@@ -41,7 +41,7 @@ exports.authorizeByScope = async (authUser, workspaceId) => {
 
     case PLATFORM_ROLES.USER:
       const membership = await membershipRepository.getMembershipByuserIdAndWorkspaceId(String(authUser?._id), String(workspaceId));
-      if (membership && membership.isActive && Object.values(WORKSPACE_ROLES).includes(membership.role)) {
+      if (membership && Object.values(WORKSPACE_ROLES).includes(membership.role)) {
         return true;
       }
 

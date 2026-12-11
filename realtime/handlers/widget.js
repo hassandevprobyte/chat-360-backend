@@ -1,10 +1,8 @@
-"use strict";
-
 const presence = require("../presence");
-const emitter = require("../emitter");
+const emitter = require("../emitters");
 const { SOCKET_EVENTS, SOCKET_ROOMS } = require("../../common/constants");
-const visitorService = require("../../modules/visitors/service/visitor.service");
-const conversationRepository = require("../../modules/conversations/repository/conversation.repository");
+const visitorService = require("../../modules/visitor/visitor.service");
+const conversationRepository = require("../../modules/conversation/conversation.repository");
 const { isObjectId, idEquals } = require("../../common/utils/objectId");
 
 /**

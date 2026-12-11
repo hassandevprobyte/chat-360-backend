@@ -5,6 +5,10 @@ const { createSocketServer } = require("../config/socket");
 const { socketAuth } = require("./auth");
 const emitters = require("./emitters");
 
+// Handlers
+const registerWidgetHandlers = require("./handlers/widget");
+const registerDashboardHandlers = require("./handlers/dashboard");
+
 const initRealtime = async (httpServer) => {
   const io = createSocketServer(httpServer);
   io.use(socketAuth);
@@ -12,6 +16,12 @@ const initRealtime = async (httpServer) => {
   io.on("connection", (socket) => {
     const type = socket.data.type;
     console.log({ socketId: socket.id, type }, "Socket connected".bgGreen.black);
+
+    if (type === SOCKET_TYPES.WIDGET) {
+      registerWidgetHandlers(io, socket);
+    } else {
+      registerDashboardHandlers(io, socket);
+    }
 
     socket.on("error", (err) => console.log({ err, socketId: socket.id }, "Socket error".bgRed.black));
   });

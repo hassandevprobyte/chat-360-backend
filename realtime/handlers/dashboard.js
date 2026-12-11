@@ -1,9 +1,9 @@
 const { STATUSES } = require("../../common/constants");
 const presence = require("../presence");
-const emitter = require("../emitter");
+const emitter = require("../emitters");
 const { SOCKET_EVENTS, SOCKET_ROOMS } = require("../../common/constants");
 const { joinWorkspace } = require("../auth");
-const conversationRepository = require("../../modules/conversations/repository/conversation.repository");
+const conversationRepository = require("../../modules/conversation/conversation.repository");
 const { requireObjectId } = require("../../common/utils/objectId");
 
 const ack = (cb, payload) => typeof cb === "function" && cb(payload);

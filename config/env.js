@@ -36,6 +36,8 @@ const envSchema = Joi.object({
   WORKSPACE_SLUG_LENGTH: Joi.number().integer().min(4).default(10),
   WORKSPACE_SLUG_MAX_ATTEMPTS: Joi.number().integer().min(10).default(16),
 
+  INVITATION_EXPIRES_IN: Joi.number().integer().min(1).default(7200),
+
   SMTP_HOST: Joi.string().required(),
   SMTP_PORT: Joi.number().default(587),
   SMTP_USER: Joi.string().email().required(),
@@ -110,6 +112,9 @@ const env = {
   WORKSPACE: {
     SLUG_LENGTH: envVars.WORKSPACE_SLUG_LENGTH,
     SLUG_MAX_ATTEMPTS: envVars.WORKSPACE_SLUG_MAX_ATTEMPTS,
+  },
+  INVITATION: {
+    EXPIRES_IN: envVars.INVITATION_EXPIRES_IN,
   },
   SMTP: {
     HOST: envVars.SMTP_HOST,

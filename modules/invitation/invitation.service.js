@@ -36,7 +36,7 @@ exports.getInvitationsWithPagination = async (payload) => {
 
   const [invitations, totalCount] = await Promise.all([
     invitationRepository.getInvitationsWithPagination(filters, offset, pageSize, sort),
-    invitationRepository.getInvitationCount(filters),
+    invitationRepository.getInvitationsCount(filters),
   ]);
 
   const meta = {
@@ -63,15 +63,12 @@ exports.createInvitation = async (payload) => {
   await membershipValidation.throwErrorIfMembershipUserDoesNotExistInContextOfWorkspace(validatedPayload.invitedBy, validatedPayload.workspace);
 
   const token = generators.generateRandomToken({ prefix: "invite", bytes: 16, encoding: "base64url" });
+
   validatedPayload.tokenHash = encryption.encrypt(token);
-
-  const now = new Date();
-  now.setDate(now.getDate() + 5);
-
-  validatedPayload.expiresAt = now;
+  validatedPayload.expiresAt = new Date(Date.now() + env.INVITATION.EXPIRES_IN * 60 * 1000);
 
   const invitation = invitationRepository.createInvitation(validatedPayload);
-  const invitationUrl = `${env.APP_URL}/invitations/accept?token=${token}`;
+  const invitationUrl = `${env.APP_URL}/${workspace.slug}/invitations/accept?token=${token}`;
 
   const smtp = {
     host: env.SMTP.HOST,
@@ -153,24 +150,12 @@ exports.updateInvitation = async (payload) => {
 
   const updatePayload = {};
 
-  if (validatedPayload.email && validatedPayload.email !== existingInvitation?.email) {
-    updatePayload.email = validatedPayload.email;
-  }
-
-  if (validatedPayload.role && validatedPayload.role !== existingInvitation?.role) {
-    updatePayload.role = validatedPayload.role;
-  }
-
   if (validatedPayload.status && validatedPayload.status !== existingInvitation?.status) {
     updatePayload.status = validatedPayload.status;
   }
 
   if (validatedPayload.expiresAt && validatedPayload.expiresAt !== existingInvitation?.expiresAt) {
     updatePayload.expiresAt = validatedPayload.expiresAt;
-  }
-
-  if (validatedPayload.acceptedAt && validatedPayload.acceptedAt !== existingInvitation?.acceptedAt) {
-    updatePayload.acceptedAt = validatedPayload.acceptedAt;
   }
 
   if (validatedPayload.metadata && !lodash.isEqual(validatedPayload.metadata, existingInvitation?.metadata)) {

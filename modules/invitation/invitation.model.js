@@ -45,7 +45,8 @@ const schema = new mongoose.Schema(
       default: null,
     },
     metadata: {
-      type: mongoose.Schema.Types.ObjectId,
+      type: mongoose.Schema.Types.Mixed,
+      default: {},
     },
   },
   {

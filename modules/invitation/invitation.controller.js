@@ -82,10 +82,8 @@ exports.updateInvitation = asyncHandler(async (req, res) => {
   const payload = {
     workspace: req.context?.workspace?._id,
     id: req.params.id,
-    email: req.body.email,
-    role: req.body.role,
     status: req.body.status,
-    acceptedAt: req.body.acceptedAt,
+    expiresAt: req.body.expiresAt,
     metadata: req.body.metadata,
   };
 
