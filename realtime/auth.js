@@ -2,7 +2,7 @@ const Boom = require("@hapi/boom");
 const jwt = require("jsonwebtoken");
 
 // Repositories
-const membershipReposotory = require("../modules/membership/membership.repository");
+const membershipRepository = require("../modules/membership/membership.repository");
 
 // Validations
 const userValidation = require("../modules/user/user.validation");
@@ -23,43 +23,55 @@ const env = require("../config/env");
 // Constants
 const { MESSAGE, PERMISSIONS, PLATFORM_ROLES, STATUSES, TYPES } = require("../common/constants");
 
-exports.joinWorkspace = async (socket) => {
-  const { user, workspace } = socket.data;
+exports.joinWorkspace = async (socket, workspaceId) => {
+  const { user } = socket.data;
 
-  if (!user || !workspace) {
+  if (!user) {
     throw Boom.forbidden(MESSAGE.error.auth.forbidden);
   }
 
-  if (user.role === PLATFORM_ROLES.SUPER_ADMIN) {
-    socket.data.access = {
-      role: PLATFORM_ROLES.SUPER_ADMIN,
-      permissions: PERMISSIONS.SUPER_ADMIN,
-    };
+  const workspace = await workspaceValidation.throwErrorIfWorkspaceDoesNotExist(workspaceId);
 
-    await socket.join(SOCKET_ROOMS.workspace(workspace?.slug));
-
-    return socket.data.access;
+  if (workspace.status !== STATUSES.WORKSPACE.ACTIVE) {
+    throw Boom.forbidden(MESSAGE.error.workspace.currentStatus(workspace.status));
   }
 
-  const membership = await membershipReposotory.getMembershipByuserIdAndWorkspaceId(String(user?._id), String(workspace?._id));
+  const workspaceAccess = {
+    workspace,
+    membership: null,
+    role: null,
+    permissions: null,
+  };
+
+  if (user.role === PLATFORM_ROLES.SUPER_ADMIN) {
+    workspaceAccess.role = PLATFORM_ROLES.SUPER_ADMIN;
+    workspaceAccess.permissions = PERMISSIONS.SUPER_ADMIN;
+
+    return workspaceAccess;
+  }
+
+  const membership = await membershipRepository.getMembershipByuserIdAndWorkspaceId(String(user?._id), workspaceId);
   if (membership) {
-    socket.data.access = {
-      role: membership?.role,
-      permissions: PERMISSIONS[membership?.role?.toUpperCase()],
-    };
+    const permissions = PERMISSIONS[membership?.role?.toUpperCase()];
 
-    await socket.join(SOCKET_ROOMS.workspace(workspace?.slug));
+    if (!permissions) {
+      throw Boom.forbidden(MESSAGE.error.auth.forbidden);
+    }
 
-    return socket.data.access;
+    workspaceAccess.membership = membership;
+    workspaceAccess.role = role;
+    workspaceAccess.permissions = permissions;
+
+    return workspaceAccess;
   }
 
   throw Boom.forbidden(MESSAGE.error.auth.forbidden);
 };
 
 const authenticateDashboard = async (socket) => {
-  const { accessToken, slug } = socket.handshake.auth;
+  const { accessToken } = socket.handshake.auth || {};
 
-  if (!accessToken || !slug) {
+  if (!accessToken) {
     throw Boom.unauthorized(MESSAGE.error.auth.unauthorized);
   }
 
@@ -77,19 +89,11 @@ const authenticateDashboard = async (socket) => {
     throw Boom.forbidden(MESSAGE.error.auth.forbidden);
   }
 
-  const workspace = await workspaceValidation.throwErrorIfWorkspaceSlugDoesNotExist(slug);
-
-  if (workspace?.status !== STATUSES.WORKSPACE.ACTIVE) {
-    throw Boom.forbidden(MESSAGE.error.workspace.currentStatus(workspace?.status));
-  }
-
   socket.data = {
     type: TYPES.SOCKET.DASHBOARD,
-    workspace,
     user,
+    memberships: new Map(),
   };
-
-  return exports.joinWorkspace(socket);
 };
 
 const authenticateWidget = async (socket) => {
@@ -126,7 +130,7 @@ const authenticateWidget = async (socket) => {
 
 exports.socketAuth = async (socket, next) => {
   try {
-    const { type } = socket.handshake.auth;
+    const { type } = socket.handshake.auth || {};
 
     switch (type) {
       case TYPES.SOCKET.DASHBOARD:
@@ -142,9 +146,9 @@ exports.socketAuth = async (socket, next) => {
     }
 
     return next();
-  } catch (err) {
-    console.log(error);
+  } catch (error) {
+    console.error("[Socket] Authentication error:", error);
 
-    throw Boom.unauthorized(MESSAGE.error.auth.unauthorized);
+    return next(Boom.unauthorized(MESSAGE.error.auth.unauthorized));
   }
 };

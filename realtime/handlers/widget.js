@@ -1,62 +1,136 @@
+const Boom = require("@hapi/boom");
+
+// Services
+const visitorService = require("../../modules/visitor/visitor.service");
+
+// Repositories
+const conversationRepository = require("../../modules/conversation/conversation.repository");
+
+// Realtime
 const presence = require("../presence");
 const emitter = require("../emitters");
-const { SOCKET_EVENTS, SOCKET_ROOMS } = require("../../common/constants");
-const visitorService = require("../../modules/visitor/visitor.service");
-const conversationRepository = require("../../modules/conversation/conversation.repository");
+
+// Commons
+const sanitize = require("../../common/utils/sanitize");
+const { MESSAGE, SOCKET_EVENTS, SOCKET_ROOMS } = require("../../common/constants");
 const { isObjectId, idEquals } = require("../../common/utils/objectId");
 
-/**
- * Widget (visitor) socket.
- *
- * A visitor socket joins exactly one room - visitor:{id} - and can never join
- * workspace or conversation rooms. Every event it receives is emitted with a
- * visitor-safe serializer by the services, so there is no path by which an
- * INTERNAL_NOTE or a workspace-level event reaches it.
- */
-function registerWidgetHandlers(io, socket) {
+exports.registerWidgetHandlers = (io, socket) => {
   const { workspace, visitor } = socket.data;
-  socket.join(SOCKET_ROOMS.visitor(visitor.id));
 
-  presence.setVisitorOnline(workspace._id, visitor._id).catch(() => {});
-
-  async function ownsConversation(conversationId) {
-    if (!isObjectId(conversationId)) return null;
-    const doc = await conversationRepository.findOneInWorkspace(workspace._id, conversationId).catch(() => null);
-    return doc && idEquals(doc.visitor, visitor._id) ? doc : null;
+  if (!workspace || !visitor) {
+    throw Boom.unauthorized(MESSAGE.error.auth.unauthorized);
   }
 
-  const relayTyping =
-    (event) =>
+  socket.join(SOCKET_ROOMS.visitor(visitor?._id));
+  presence.setVisitorOnline(workspace?._id, visitor?._id).catch(() => {});
+
+  const ownsConversation = async (conversationId) => {
+    if (!isObjectId(conversationId)) {
+      return null;
+    }
+
+    const conversation = await conversationRepository.getConversationByIdAndWorkspaceId(conversationId, workspace?._id);
+
+    if (!conversation || !idEquals(conversation?.visitor?._id, visitor?._id)) {
+      return null;
+    }
+
+    return conversation;
+  };
+
+  const relayTyping = (event) => {
     async ({ conversationId } = {}) => {
-      const doc = await ownsConversation(conversationId);
-      if (!doc) return;
-      const payload = { conversationId: String(doc._id), visitorId: visitor.id, name: visitor.name || null };
-      emitter.toConversation(doc._id, event, payload);
-      emitter.toWorkspace(workspace._id, event, payload);
+      try {
+        const conversation = await ownsConversation(conversationId);
+        if (!conversation) {
+          return;
+        }
+
+        const payload = {
+          conversationId: String(conversation?._id),
+          visitorId: visitor?._id,
+          name: visitor?.name || null,
+        };
+
+        emitter.toConversation(conversation?._id, event, payload);
+        emitter.toWorkspace(workspace?._id, event, payload);
+      } catch (error) {
+        console.error(`[Socket] error:`, error);
+      }
     };
+  };
 
   socket.on("typing:start", relayTyping(SOCKET_EVENTS.TYPING_START));
+
   socket.on("typing:stop", relayTyping(SOCKET_EVENTS.TYPING_STOP));
 
-  socket.on("activity", ({ page } = {}) => {
-    visitorService.trackActivity(workspace._id, visitor._id, { page }).catch(() => {});
+  socket.on("activity", async (payload = {}) => {
+    try {
+      const now = new Date();
+
+      const updatePayload = {
+        id: visitor?._id,
+        workspace: workspace?._id,
+        lastSeenAt: now,
+        lastActiveAt: now,
+        isOnline: true,
+      };
+
+      if (typeof payload?.page === "string" && payload.page.trim()) {
+        const currentPage = sanitize.safePageUrl(payload.page);
+
+        if (currentPage) {
+          updatePayload.currentPage = currentPage;
+        }
+      }
+
+      await visitorService.updateVisitor(updatePayload);
+      await presence.setVisitorOnline(workspace?._id, visitor?._id).catch(() => {});
+
+      if (updatePayload.currentPage) {
+        emitter.toWorkspace(workspace?._id, SOCKET_EVENTS.VISITOR_UPDATED, {
+          visitorId: String(visitor?._id),
+          currentPage: updatePayload.currentPage,
+        });
+      }
+
+      return { tracked: true };
+    } catch (error) {
+      console.error(`[Socket] error:`, error);
+    }
   });
 
-  socket.on("heartbeat", () => {
-    presence.setVisitorOnline(workspace._id, visitor._id).catch(() => {});
+  socket.on("heartbeat", async () => {
+    try {
+      await presence.setVisitorOnline(workspace?._id, visitor?._id).catch(() => {});
+    } catch (error) {
+      console.error(`[Socket] error:`, error);
+    }
   });
 
   socket.on("disconnect", async () => {
-    // Other tabs of the same visitor keep the room alive; only the last
-    // socket leaving marks the visitor offline.
-    const remaining = await io
-      .in(SOCKET_ROOMS.visitor(visitor.id))
-      .fetchSockets()
-      .catch(() => []);
-    if (remaining.length === 0) {
-      visitorService.markOffline(workspace._id, visitor._id).catch(() => {});
+    try {
+      const remainingSockets = await io
+        .in(SOCKET_ROOMS.visitor(visitor?._id))
+        .fetchSockets()
+        .catch(() => []);
+
+      if (remainingSockets.length > 0) {
+        return;
+      }
+
+      await presence.setVisitorOffline(workspace?._id, visitor?._id);
+
+      await visitorService.updateVisitor({
+        id: visitor?._id,
+        workspace: workspace?._id,
+        isOnline: false,
+      });
+
+      emitter.toWorkspace(String(workspace?._id), SOCKET_EVENTS.VISITOR_OFFLINE, { visitorId: String(visitor?._id) });
+    } catch (error) {
+      console.error(`[Socket] error:`, error);
     }
   });
-}
-
-module.exports = { registerWidgetHandlers };
+};

@@ -64,7 +64,7 @@ exports.createWidget = async (payload, attachmentPayload) => {
       await faqValidation.throwErrorIfAnyFAQDoesNotExistInContextOfWorkspace(normalizers.normalizeToArray(validatedPayload.settings?.faqs), validatedPayload.workspace);
     }
 
-    const publicKey = generators.generateRandomToken({ prefix: "pk", bytes: 128, encoding: "base64url" });
+    const publicKey = generators.generateRandomToken({ prefix: "pk", bytes: 64, encoding: "base64url" });
     validatedPayload.publicKey = encryption.encrypt(publicKey);
 
     const widget = await widgetRepository.createWidget(validatedPayload);
