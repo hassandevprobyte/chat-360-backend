@@ -60,6 +60,10 @@ const schema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    isDeleted: {
+      type: Boolean,
+      default: false,
+    },
     metadata: {
       type: mongoose.Schema.Types.Mixed,
       default: {},

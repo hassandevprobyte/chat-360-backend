@@ -16,6 +16,16 @@ exports.throwErrorIfTagDoesNotExistInContextOfWorkspace = async (tagId, workspac
   return tag;
 };
 
+exports.throwErrorIfAnyTagDoesNotExistInContextOfWorkspace = async (tagIds, workspaceId) => {
+  const tag = await tagRepository.getTagsByIdsAndWorkspaceId(tagIds, workspaceId);
+
+    if (tag.length !== tagIds.length) {
+      throw Boom.notFound(message.error.tag.notFound);
+    }
+
+  return tag;
+};
+
 exports.throwErrorIfTagTitleExistsInContextOfWorkspace = async (title, workspaceId) => {
   const tag = await tagRepository.getTagByTitleAndWorkspaceId(title, workspaceId);
 

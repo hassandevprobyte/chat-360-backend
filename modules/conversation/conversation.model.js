@@ -3,32 +3,6 @@ const mongoose = require("mongoose");
 // Constants
 const { CONVERSATION_PRIORITY, MODELS, STATUSES } = require("../../common/constants");
 
-const lastMessagePreviewSchema = {
-  _id: false,
-  message: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: MODELS.MESSAGE,
-    default: null,
-  },
-  senderType: {
-    type: String,
-    default: null,
-  },
-  type: {
-    type: String,
-    default: null,
-  },
-  preview: {
-    type: String,
-    default: null,
-    maxlength: 200,
-  },
-  createdAt: {
-    type: Date,
-    default: null,
-  },
-};
-
 const schema = new mongoose.Schema(
   {
     workspace: {
@@ -51,7 +25,6 @@ const schema = new mongoose.Schema(
       ref: MODELS.VISITOR,
       required: [true, "visitor is required"],
     },
-    // null => sits in the unassigned queue, visible to every eligible member.
     assignedTo: {
       type: mongoose.Schema.Types.ObjectId,
       ref: MODELS.USER,
@@ -74,19 +47,20 @@ const schema = new mongoose.Schema(
     subject: {
       type: String,
       default: null,
-      maxlength: 160,
+      maxlength: 255,
     },
     tags: {
       type: [{ type: mongoose.Schema.Types.ObjectId, ref: MODELS.TAG }],
       default: [],
     },
     lastMessage: {
-      type: lastMessagePreviewSchema,
-      default: {},
+      type: mongoose.Schema.Types.ObjectId,
+      ref: MODELS.MESSAGE,
+      default: null,
     },
     lastMessageAt: {
       type: Date,
-      default: Date.now,
+      default: null,
     },
     firstResponseAt: {
       type: Date,

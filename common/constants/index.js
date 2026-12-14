@@ -179,6 +179,10 @@ exports.MESSAGE = Object.freeze({
     },
     conversation: {
       notFound: "conversation not found",
+      markedClosed: "conversation is closed",
+      alreadyClaimed: "conversation is already claimed",
+      alreadyAssigned: "conversation is already assigned",
+      alreadyUnassigned: "conversation is already unassigned",
     },
     faq: {
       notFound: "FAQ not found",

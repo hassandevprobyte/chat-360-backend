@@ -7,6 +7,7 @@ const POPULATION_PIPELINE = [
   { path: "visitor" },
   { path: "assignedTo" },
   { path: "tags" },
+  { path: "lastMessage" },
   { path: "firstAgentReplyBy" },
   { path: "closedBy" },
 ];

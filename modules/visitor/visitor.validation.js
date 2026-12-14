@@ -25,3 +25,13 @@ exports.throwErrorIfVisitorAnonymousIdExistsInContextOfWorkspace = async (worksp
 
   return visitor;
 };
+
+exports.throwErrorIfVisitorDoesNotExistInContext = async (visitorId, workspaceId, websiteId, widgetId) => {
+  const visitor = await visitorRepository.getVisitorByContext(visitorId, workspaceId, websiteId, widgetId);
+
+  if (!visitor) {
+    throw Boom.notFound(message.error.visitor.notFound);
+  }
+
+  return visitor;
+};

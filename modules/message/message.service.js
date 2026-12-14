@@ -1,5 +1,8 @@
 const lodash = require("lodash");
 
+// Services
+const conversationService = require("../conversation/conversation.service");
+
 // Repositories
 const messageRepository = require("./message.repository");
 
@@ -7,17 +10,22 @@ const messageRepository = require("./message.repository");
 const joi = require("../../config/joi");
 const joiSchema = require("./message.schema");
 const messageValidation = require("./message.validation");
-const websiteValidation = require("../website/website.validation");
 const workspaceValidation = require("../workspace/workspace.validation");
+const conversationValidation = require("../conversation/conversation.validation");
+const membershipValidation = require("../membership/membership.validation");
+const visitorValidation = require("../visitor/visitor.validation");
 
 // Helpers
 const attachmentHelpers = require("../attachment/attachment.helper");
+const messageHelpers = require("../message/message.helper");
 
-// Constants
-const { MODELS } = require("../../common/constants");
+// Realtime
+const emitters = require("../../realtime/emitters");
 
-// Utils
+// Commons
+const { MODELS, TYPES, SOCKET_EVENTS } = require("../../common/constants");
 const removeUploadedFiles = require("../../common/utils/removeUploadedFiles");
+const validators = require("../../common/validators");
 
 exports.getAllMessages = async (filters) => {
   return messageRepository.getAllMessages(filters);
@@ -34,22 +42,55 @@ exports.getMessagesWithPagination = async (payload) => {
   return { data: messages, meta };
 };
 
-exports.getMessageById = async (messageId) => {
-  joi.validate(messageId, joiSchema.getMessageById);
+exports.getMessageById = async (payload) => {
+  const validatedPayload = joi.validate(payload, joiSchema.getMessageById);
 
-  return messageValidation.throwErrorIfMessageDoesNotExist(messageId);
+  return messageValidation.throwErrorIfMessageDoesNotExistInContext(validatedPayload.id, validatedPayload.workspace, validatedPayload.conversation);
 };
 
 exports.createMessage = async (payload, attachmentPayload) => {
   try {
     const validatedPayload = joi.validate(payload, joiSchema.createMessage);
 
-    await Promise.all([
+    const [workspace, conversation] = await Promise.all([
       workspaceValidation.throwErrorIfWorkspaceDoesNotExist(validatedPayload.workspace),
-      websiteValidation.throwErrorIfMessageDomainExistsInWorkspace(validatedPayload.domain, validatedPayload.workspace),
+      conversationValidation.throwErrorIfConversationDoesNotExistInContextOfWorkspace(validatedPayload.conversation, validatedPayload.workspace),
     ]);
 
+    if (validatedPayload.type !== TYPES.MESSAGE.INTERNAL_NOTE) {
+      conversationValidation.throwErrorIfConversationIsClosed(conversation);
+    }
+
+    if (validatedPayload.sender) {
+      await userValidation.throwErrorIfUserDoesNotExist(validatedPayload.sender);
+      await membershipValidation.throwErrorIfMembershipUserDoesNotExistInContextOfWorkspace(validatedPayload.sender, validatedPayload.workspace);
+    }
+
+    if (validatedPayload.visitor) {
+      await visitorValidation.throwErrorIfVisitorDoesNotExistInContextOfWorkspace(validatedPayload.visitor, validatedPayload.workspace);
+    }
+
+    validatedPayload.deliveredAt = new Date();
+
     const message = await messageRepository.createMessage(validatedPayload);
+    await conversationService.updateConversation({ id: conversation?._id, lastMessage: message?._id, lastmessageAt: message.createdAt });
+
+    emitters.toWorkspace(workspace._id, SOCKET_EVENTS.MESSAGE_CREATED, {
+      conversationId: String(conversation._id),
+      message: updatedMessage,
+    });
+
+    emitters.toConversation(conversation._id, SOCKET_EVENTS.MESSAGE_CREATED, {
+      conversationId: String(conversation._id),
+      message: updatedMessage,
+    });
+
+    if (validatedPayload.type !== TYPES.MESSAGE.INTERNAL_NOTE) {
+      emitters.toVisitor(conversation.visitor, SOCKET_EVENTS.MESSAGE_CREATED, {
+        conversationId: String(conversation._id),
+        message: messageHelpers.transformMessageForVisitor(doc, { sender: actor }),
+      });
+    }
 
     const updatePayload = {};
     if (attachmentPayload?.attachments?.length) {
@@ -75,12 +116,8 @@ exports.createMessage = async (payload, attachmentPayload) => {
 exports.updateMessage = async (payload, attachmentPayload) => {
   const validatedPayload = joi.validate(payload, joiSchema.updateMessage);
 
-  const existingMessage = await messageValidation.throwErrorIfMessageDoesNotExist(validatedPayload.id);
+  const existingMessage = await messageValidation.throwErrorIfMessageDoesNotExistInContext(validatedPayload.id, validatedPayload.workspace, validatedPayload.conversation);
   const updatePayload = { editedAt: new Date() };
-
-  if (validatedPayload.sender && validatedPayload.sender !== existingMessage?.sender) {
-    updatePayload.sender = validatedPayload.sender;
-  }
 
   if (validatedPayload.type && validatedPayload.type !== existingMessage?.type) {
     updatePayload.type = validatedPayload.type;
@@ -91,6 +128,7 @@ exports.updateMessage = async (payload, attachmentPayload) => {
   }
 
   if (validatedPayload.readAt && validatedPayload.readAt !== existingMessage?.readAt) {
+    validators.isValidDateRange(existingMessage?.deliveredAt, validatedPayload.readAt);
     updatePayload.readAt = validatedPayload.readAt;
   }
 
@@ -114,12 +152,22 @@ exports.updateMessage = async (payload, attachmentPayload) => {
   return messageRepository.updateMessageById(validatedPayload.id, updatePayload);
 };
 
-exports.deleteMessage = async (messageId) => {
-  joi.validate(messageId, joiSchema.getMessageById);
+exports.readMessage = async () => {
+  const validatedPayload = joi.validate(payload, joiSchema.getMessageById);
 
-  await messageValidation.throwErrorIfMessageDoesNotExist(messageId);
+  await messageValidation.throwErrorIfMessageDoesNotExistInContext(validatedPayload.id, validatedPayload.workspace, validatedPayload.conversation);
 
-  await messageRepository.deleteMessageById(messageId);
+  await messageRepository.updateMessageById(validatedPayload.id, { deletedAt: new Date(), isDeleted: true });
 
-  return { deletedId: messageId };
+  return { deletedId: validatedPayload.id };
+};
+
+exports.deleteMessage = async (payload) => {
+  const validatedPayload = joi.validate(payload, joiSchema.getMessageById);
+
+  await messageValidation.throwErrorIfMessageDoesNotExistInContext(validatedPayload.id, validatedPayload.workspace, validatedPayload.conversation);
+
+  await messageRepository.updateMessageById(validatedPayload.id, { deletedAt: new Date(), isDeleted: true });
+
+  return { deletedId: validatedPayload.id };
 };

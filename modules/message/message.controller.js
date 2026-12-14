@@ -3,11 +3,15 @@ const asyncHandler = require("express-async-handler");
 // Services
 const messageService = require("./message.service");
 
+const DEFAULT_FILTERS = { isDeleted: false };
+
 // @desc    Get all messages
 // @route   GET /api/v1/messages/all
 // @access  Private
 exports.getAllMessages = asyncHandler(async (req, res) => {
-  const data = await messageService.getAllMessages(req.filters);
+  const filters = { ...req.filters, ...DEFAULT_FILTERS };
+
+  const data = await messageService.getAllMessages(filters);
 
   res.status(200).json(data);
 });
@@ -16,8 +20,10 @@ exports.getAllMessages = asyncHandler(async (req, res) => {
 // @route   GET /api/v1/messages
 // @access  Private
 exports.getMessagesWithPagination = asyncHandler(async (req, res) => {
+  const filters = { ...req.filters, ...DEFAULT_FILTERS };
+
   const payload = {
-    filters: req.filters,
+    filters,
     page: req.pagination.page,
     pageSize: req.pagination.pageSize,
     sort: req.pagination.sort,
@@ -45,13 +51,11 @@ exports.createMessage = asyncHandler(async (req, res) => {
     workspace: req.context?.workspace?._id,
     conversation: req.body.conversation,
     senderType: req.body.senderType,
-    sender: req.body.sender,
+    sender: req.context?.user?._id,
     visitor: req.body.visitor,
     type: req.body.type,
     deliveredAt: req.body.deliveredAt,
     readAt: req.body.readAt,
-    editedAt: req.body.editedAt,
-    deletedAt: req.body.deletedAt,
     metadata: req.body.metadata,
   };
 

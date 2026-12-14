@@ -22,6 +22,12 @@ exports.getTagByIdAndWorkspaceId = async (tagId, workspaceId) => {
   return Tag.findOne({ _id: tagId, workspace: workspaceId }).populate(POPULATION_PIPELINE).lean();
 };
 
+exports.getTagsByIdsAndWorkspaceId = async (tagIds, workspaceId) => {
+  return Tag.findOne({ _id: { $in: tagIds }, workspace: workspaceId })
+    .populate(POPULATION_PIPELINE)
+    .lean();
+};
+
 exports.getTagByWorkspaceId = async (workspaceId) => {
   return Tag.findOne({ workspace: workspaceId }).populate(POPULATION_PIPELINE).lean();
 };

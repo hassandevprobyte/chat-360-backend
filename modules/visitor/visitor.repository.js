@@ -26,6 +26,10 @@ exports.getVisitorByWorkspaceIdAndAnonymousId = async (workspaceId, anonymousId)
   return Visitor.findOne({ workspace: workspaceId, anonymousId }).populate(POPULATION_PIPELINE).lean();
 };
 
+exports.getVisitorByContext = async (visitorId, workspaceId, websiteId, widgetId) => {
+  return Visitor.findOne({ _id: visitorId, workspace: workspaceId, website: websiteId, widget: widgetId }).populate(POPULATION_PIPELINE).lean();
+};
+
 exports.createVisitor = async (payload) => {
   return Visitor.create(payload);
 };

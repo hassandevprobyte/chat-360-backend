@@ -18,6 +18,14 @@ exports.getMessageById = async (messageId) => {
   return Message.findById(messageId).populate(POPULATION_PIPELINE).lean();
 };
 
+exports.getMessageByIdAndWorkspaceId = async (messageId, workspaceId) => {
+  return Message.findOne({ _id: messageId, workspace: workspaceId }).populate(POPULATION_PIPELINE).lean();
+};
+
+exports.getMessageByContext = async (messageId, workspaceId, conversationId) => {
+  return Message.findOne({ _id: messageId, workspace: workspaceId, conversation: conversationId }).populate(POPULATION_PIPELINE).lean();
+};
+
 exports.createMessage = async (payload) => {
   return Message.create(payload);
 };

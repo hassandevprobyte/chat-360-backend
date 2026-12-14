@@ -30,7 +30,7 @@ const { MODELS, SOCKET_EVENTS } = require("../../common/constants");
 
 exports.getAllWidgets = async (filters) => {
   const widgets = await widgetRepository.getAllWidgets(filters);
-  return widgets.map((widget) => widgetHelpers.serializeWidget(widget));
+  return widgets.map((widget) => widgetHelpers.transformWidget(widget));
 };
 
 exports.getWidgetsWithPagination = async (payload) => {
@@ -41,14 +41,14 @@ exports.getWidgetsWithPagination = async (payload) => {
 
   const meta = { totalCount, totalPages: Math.ceil(totalCount / pageSize), page, pageSize };
 
-  return { data: widgets.map((widget) => widgetHelpers.serializeWidget(widget)), meta };
+  return { data: widgets.map((widget) => widgetHelpers.transformWidget(widget)), meta };
 };
 
 exports.getWidgetById = async (payload) => {
   const validatedPayload = joi.validate(payload, joiSchema.getWidgetById);
 
   const widget = await widgetValidation.throwErrorIfWidgetDoesNotExistInContextOfWorkspace(validatedPayload.id, validatedPayload.workspace);
-  return widgetHelpers.serializeWidget(widget);
+  return widgetHelpers.transformWidget(widget);
 };
 
 exports.createWidget = async (payload, attachmentPayload) => {
@@ -104,11 +104,11 @@ exports.createWidget = async (payload, attachmentPayload) => {
     }
 
     if (!Object.keys(updatePayload).length) {
-      return widgetHelpers.serializeWidget(widget);
+      return widgetHelpers.transformWidget(widget);
     }
 
     const updatedWidget = await widgetRepository.updateWidgetById(widget._id, updatePayload);
-    return widgetHelpers.serializeWidget(updatedWidget);
+    return widgetHelpers.transformWidget(updatedWidget);
   } catch (error) {
     await removeUploadedFiles({ files: attachmentPayload });
     throw error;
@@ -173,7 +173,7 @@ exports.updateWidget = async (payload, attachmentPayload) => {
   }
 
   if (!Object.keys(updatePayload).length) {
-    return widgetHelpers.serializeWidget(existingWidget);
+    return widgetHelpers.transformWidget(existingWidget);
   }
 
   const widget = await widgetRepository.updateWidgetById(validatedPayload.id, updatePayload);
@@ -183,7 +183,7 @@ exports.updateWidget = async (payload, attachmentPayload) => {
   //   publicKey: widget?.publicKey,
   // });
 
-  return widgetHelpers.serializeWidget(widget);
+  return widgetHelpers.transformWidget(widget);
 };
 
 exports.deleteWidget = async (payload) => {

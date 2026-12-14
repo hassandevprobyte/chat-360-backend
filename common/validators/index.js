@@ -9,11 +9,11 @@ exports.isValidDateRange = (startDate, endDate) => {
   }
 
   if (startDate != null && Number.isNaN(new Date(startDate).getTime())) {
-    throw Boom.badRequest("Invalid date.");
+    throw Boom.conflict("Invalid date");
   }
 
   if (endDate != null && Number.isNaN(new Date(endDate).getTime())) {
-    throw Boom.badRequest("Invalid date.");
+    throw Boom.conflict("Invalid date");
   }
 
   if (startDate == null || endDate == null) {
@@ -24,7 +24,7 @@ exports.isValidDateRange = (startDate, endDate) => {
   const end = new Date(endDate);
 
   if (start >= end) {
-    throw Boom.badRequest("End date must be greater than start date");
+    throw Boom.conflict("Invalid Date");
   }
 
   return true;
