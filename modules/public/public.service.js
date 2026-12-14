@@ -3,6 +3,7 @@ const Boom = require("@hapi/boom");
 // Services
 const visitorService = require("../visitor/visitor.service");
 const conversationService = require("../conversation/conversation.service");
+const messageService = require("../message/message.service");
 
 // Repositories
 const conversationRepository = require("../conversation/conversation.repository");
@@ -11,6 +12,7 @@ const conversationRepository = require("../conversation/conversation.repository"
 const joi = require("../../config/joi");
 const joiSchema = require("./public.schema");
 const widgetValidation = require("../widget/widget.validation");
+const workspaceValidation = require("../workspace/workspace.validation");
 const conversationValidation = require("../conversation/conversation.validation");
 
 // Realtime
@@ -19,7 +21,8 @@ const presence = require("../../realtime/presence");
 // Helpers
 const publicHelpers = require("./public.helper");
 const widgetHelpers = require("../widget/widget.helper");
-const visitortHelpers = require("../visitor/visitor.helper");
+const visitorHelpers = require("../visitor/visitor.helper");
+const conversationHelpers = require("../conversation/conversation.helper");
 
 // Commons
 const { idEquals } = require("../../common/utils/objectId");
@@ -50,7 +53,7 @@ exports.createVisitor = async (publicKey, payload, req) => {
 
   const visitor = await visitorService.createVisitor(visitorPayload);
 
-  const visitorToken = visitortHelpers.signVisitorToken({
+  const visitorToken = visitorHelpers.signVisitorToken({
     visitorId: visitor._id,
     workspaceId: workspace._id,
     websiteId: website._id,
@@ -67,80 +70,36 @@ exports.createVisitor = async (publicKey, payload, req) => {
   };
 };
 
-exports.visitorConversationPayload = async (conversation) => {
-  const assignee = conversation.assignedTo ? await userRepository.findById(conversation.assignedTo) : null;
-  return visitortHelpers.transformConversationForVisitor(conversation, { assignedTo: assignee });
-};
+exports.getConversation = async (payload) => {
+  const validatedPayload = joi.validate(payload, joiSchema.createVisitor);
 
-exports.loadOwnConversation = async (ctx, conversationId) => {
-  const conversation = await conversationRepository.findOneInWorkspace(ctx.workspace._id, requireObjectId(conversationId, "Conversation"));
-  // A conversation belonging to another visitor is reported as missing.
-  if (!conversation || !idEquals(conversation.visitor, ctx.visitor._id)) {
-    throw new NotFoundError("Conversation not found");
-  }
+  await workspaceValidation.throwErrorIfWorkspaceDoesNotExist(validatedPayload.workspace);
+  await conversationValidation.throwErrorIfConversationDoesNotExistInContextOfWorkspace(validatedPayload.conversation, validatedPayload.workspace);
+
   return conversation;
 };
 
-exports.startConversation = async (ctx, body, req) => {
-  const { workspace, website, widget, visitor } = ctx;
-  if (!body.content && !(body.attachmentIds || []).length) {
-    throw new BadRequestError("A first message is required to start a conversation");
-  }
+exports.getMessages = async (payload) => {
+  const validatedPayload = joi.validate(payload, joiSchema.createVisitor);
 
-  if (body.visitor) {
-    await visitorService.updateVisitor({ workspace: workspace?._id, visitor: visitor?._id, ...body.visitor });
-  }
+  await workspaceValidation.throwErrorIfWorkspaceDoesNotExist(validatedPayload.workspace);
+  await conversationValidation.throwErrorIfConversationDoesNotExistInContextOfWorkspace(validatedPayload.conversation, validatedPayload.workspace);
 
-  const { conversation, created } = await conversationService.getOrCreateConversation({
-    workspace,
-    website,
-    widget,
-    visitor,
-    startedPage: body.startedPage || (req && req.get("referer")),
-    subject: body.subject,
-  });
-
-  const sent = await messageService.createVisitorMessage({ workspace, website, widget, visitor }, conversation, {
-    content: body.content,
-    attachmentIds: body.attachmentIds,
-  });
-
-  if (created) {
-    // announceUnassignedConversation covers the queue broadcast + notifications
-    // for brand-new conversations; createVisitorMessage already notified for
-    // the message itself, so only the conversation-level announcement is added.
-    const fresh = await conversationRepository.getConversationByIdAndWorkspaceId(conversation?._id, workspace?._id);
-    await assignmentService.announceUnassignedConversation({
-      workspace,
-      conversation: fresh,
-      website,
-      visitor,
-      preview: buildPreview({ content: body.content, attachments: [] }),
-    });
-  }
-
-  const fresh = await conversationRepository.findOneInWorkspace(workspace._id, conversation._id);
-  return {
-    conversation: await exports.visitorConversationPayload(workspace._id, fresh),
-    message: sent.message,
-    created,
+  const filters = {
+    workspace: validatedPayload.workspace,
+    conversation: validatedPayload.conversation,
   };
+  return messageService.getAllMessages(filters);
 };
 
-async function getConversation(ctx, conversationId) {
-  const conversation = await loadOwnConversation(ctx, conversationId);
-  return visitorConversationPayload(ctx.workspace._id, conversation);
-}
+exports.sendMessage = async (payload) => {
+  const validatedPayload = joi.validate(payload, joiSchema.createVisitor);
 
-async function listMessages(ctx, conversationId, query) {
-  const conversation = await loadOwnConversation(ctx, conversationId);
-  return messageService.listMessagesForVisitor(ctx, conversation, query);
-}
+  await workspaceValidation.throwErrorIfWorkspaceDoesNotExist(validatedPayload.workspace);
+  await conversationValidation.throwErrorIfConversationDoesNotExistInContextOfWorkspace(validatedPayload.conversation, validatedPayload.workspace);
 
-async function sendMessage(ctx, conversationId, body) {
-  const conversation = await loadOwnConversation(ctx, conversationId);
-  return messageService.createVisitorMessage(ctx, conversation, body);
-}
+  return messageService.createMessage(validatedPayload);
+};
 
 const markRead = (ctx, conversationId) => conversationService.markReadByVisitor(ctx, conversationId);
 
