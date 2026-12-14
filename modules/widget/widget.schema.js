@@ -56,8 +56,6 @@ exports.baseSchema = Joi.object({
       offline: Joi.string().trim().lowercase().min(2).max(1000).default("We are offline right now. Leave a message and we will get back to you."),
     }),
     header: Joi.object({
-      logo: Joi.string().allow(null).default(null),
-      avatar: Joi.string().allow(null).default(null),
       title: Joi.string().trim().lowercase().min(2).max(255).default("Chat with us"),
       subtitle: Joi.string().trim().lowercase().min(2).max(255).default("We usually reply in a few minutes"),
     }),
@@ -88,7 +86,6 @@ exports.baseSchema = Joi.object({
     }),
     branding: Joi.object({
       showBranding: Joi.boolean().default(true),
-      logo: Joi.string().allow(null).default(null),
       text: Joi.string().trim().lowercase().min(2).max(255).default("Powered by Chat360"),
       url: Joi.string().uri().allow(null).default(null),
     }),

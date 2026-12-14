@@ -51,3 +51,16 @@ exports.normalizeToCurrencies = (amount = 0, currency) => {
     }),
   );
 };
+
+exports.flattenObject = (object, prefix = "") => {
+  const out = {};
+  Object.entries(object || {}).forEach(([key, value]) => {
+    const path = `${prefix}.${key}`;
+    if (value && typeof value === "object" && !Array.isArray(value) && !(value instanceof Date)) {
+      Object.assign(out, exports.flattenObject(value, path));
+    } else {
+      out[path] = value;
+    }
+  });
+  return out;
+};

@@ -9,81 +9,92 @@ const workspaceValidation = require("../workspace/workspace.validation");
 const env = require("../../config/env");
 
 // Common
-const { MESSAGE, STATUSES } = require("../../common/constants");
+const { MESSAGE, STATUSES, TIMEZONE, LOCALES } = require("../../common/constants");
 
 // Utils
 const sanitize = require("../../common/utils/sanitize");
 const encryption = require("../../common/utils/encryption");
 
 exports.serializePublicWidgetConfig = (widget, { website, isOnline = false, agents = 0 } = {}) => {
-  const settings = widget.settings || {};
-  const branding = settings.branding || {};
-  const preChatForm = settings.preChatForm || {};
-  const hours = settings.businessHours || {};
+  const settings = widget?.settings || {};
+  const branding = settings?.branding || {};
+  const preChatForm = settings?.preChatForm || {};
+  const hours = settings?.businessHours || {};
 
   return {
-    publicKey: widget.publicKey,
-    name: widget.name,
+    publicKey: widget?.publicKey,
+    title: widget?.title,
     appearance: {
-      primaryColor: settings.primaryColor,
-      launcherColor: settings.launcherColor,
-      textColor: settings.textColor,
-      position: settings.position,
-      offsetX: settings.offsetX,
-      offsetY: settings.offsetY,
-      logo: settings.logo || null,
-      avatar: settings.avatar || null,
-      launcherText: settings.launcherText || null,
+      primaryColor: settings?.style?.primaryColor || null,
+      launcherColor: settings?.style?.launcherColor || null,
+      textColor: settings?.style?.textColor || null,
+      position: settings?.style?.position || null,
+      offsetX: settings?.style?.offsetX || null,
+      offsetY: settings?.style?.offsetY || null,
     },
-    content: {
-      headerTitle: settings.headerTitle,
-      headerSubtitle: settings.headerSubtitle,
-      welcomeMessage: settings.welcomeMessage,
-      offlineMessage: settings.offlineMessage,
+    message: {
+      welcome: settings?.message?.welcome || null,
+      offline: settings?.message?.offline || null,
     },
-    behaviour: {
-      soundNotification: Boolean(settings.soundNotification),
-      fileUploadEnabled: Boolean(settings.fileUploadEnabled),
-      showAgentAvailability: Boolean(settings.showAgentAvailability),
+    header: {
+      logo: `${env.BASE_URL}/${settings?.header?.logo?.filePath}` || null,
+      avatar: `${env.BASE_URL}/${settings?.header?.avatar?.filePath}` || null,
+      title: settings?.header?.title || null,
+      subtitle: settings?.header?.subtitle || null,
+    },
+    launcher: {
+      textEnabled: Boolean(settings?.launcher?.textEnabled),
+      text: settings?.launcher?.text || null,
+      icon: settings?.launcher?.icon || null,
     },
     preChatForm: {
-      enabled: Boolean(preChatForm.enabled),
-      fields: (preChatForm.fields || []).map((f) => ({ key: f.key, label: f.label, required: Boolean(f.required) })),
+      enabled: Boolean(preChatForm?.enabled),
+      fields: (preChatForm?.fields || []).map((f) => ({ key: f.key, label: f.label, required: Boolean(f.required) })),
     },
     businessHours: {
-      enabled: Boolean(hours.enabled),
-      timezone: hours.timezone || "UTC",
+      enabled: Boolean(hours?.enabled),
+      timezone: hours.timezone || TIMEZONE.UTC,
       days: hours.days || {},
     },
     branding: {
-      showBranding: branding.showBranding !== false,
-      brandingText: branding.brandingText || null,
-      brandingUrl: branding.brandingUrl || null,
+      showBranding: Boolean(branding.showBranding),
+      logo: `${env.BASE_URL}/${branding?.logo?.filePath}` || null,
+      text: branding?.text || null,
+      url: branding?.url || null,
+    },
+    faqs: settings?.faqs || [],
+    behaviour: {
+      locale: settings?.locale || LOCALES.EN_US,
+      soundNotification: Boolean(settings?.soundNotification),
+      showTypingIndicator: Boolean(settings?.showTypingIndicator),
+      showAgentAvailability: Boolean(settings?.showAgentAvailability),
+      fileUploadEnabled: Boolean(settings?.fileUploadEnabled),
+      showQuickReplies: Boolean(settings?.showQuickReplies),
     },
     availability: {
       isOnline: Boolean(isOnline),
       agentsOnline: agents,
     },
-    website: website ? { name: website.name } : null,
+    website: website ? { title: website?.title } : null,
   };
 };
 
 exports.buildEmbedSnippet = (publicKey, widgetUrl = env.WIDGET_URL) => {
-  return `<script src="${widgetUrl}/widget.js" data-widget="${publicKey}" async></script>`;
+  return `<script src="${widgetUrl}/embed/widget.js" data-widget="${publicKey}" async></script>`;
 };
 
 exports.serializeWidget = (widget) => {
   return {
-    id: String(widget._id || widget.id),
-    workspaceId: String(widget.workspace),
-    websiteId: String(widget.website),
-    name: widget.name,
-    publicKey: widget.publicKey,
-    isActive: widget.isActive !== false,
-    settings: widget.settings || {},
-    embedSnippet: exports.buildEmbedSnippet(widget.publicKey),
-    createdAt: widget.createdAt,
-    updatedAt: widget.updatedAt,
+    id: String(widget?._id || widget?.id),
+    workspace: widget?.workspace,
+    website: widget?.website,
+    title: widget?.title,
+    publicKey: widget?.publicKey,
+    isActive: widget?.isActive !== false,
+    settings: widget?.settings || {},
+    embedSnippet: exports.buildEmbedSnippet(widget?.publicKey),
+    createdAt: widget?.createdAt,
+    updatedAt: widget?.updatedAt,
   };
 };
 

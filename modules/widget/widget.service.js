@@ -16,18 +16,21 @@ const faqValidation = require("../faq/faq.validation");
 
 // Helpers
 const attachmentHelpers = require("../attachment/attachment.helper");
+const widgetHelpers = require("../widget/widget.helper");
 
-// Common
+// Realtime
+const emitters = require("../../realtime/emitters");
+
+// Commons
 const generators = require("../../common/generators");
 const normalizers = require("../../common/normalizers");
 const encryption = require("../../common/utils/encryption");
 const removeUploadedFiles = require("../../common/utils/removeUploadedFiles");
-
-// Commons
-const { MODELS } = require("../../common/constants");
+const { MODELS, SOCKET_EVENTS } = require("../../common/constants");
 
 exports.getAllWidgets = async (filters) => {
-  return widgetRepository.getAllWidgets(filters);
+  const widgets = await widgetRepository.getAllWidgets(filters);
+  return widgets.map((widget) => widgetHelpers.serializeWidget(widget));
 };
 
 exports.getWidgetsWithPagination = async (payload) => {
@@ -38,13 +41,14 @@ exports.getWidgetsWithPagination = async (payload) => {
 
   const meta = { totalCount, totalPages: Math.ceil(totalCount / pageSize), page, pageSize };
 
-  return { data: widgets, meta };
+  return { data: widgets.map((widget) => widgetHelpers.serializeWidget(widget)), meta };
 };
 
 exports.getWidgetById = async (payload) => {
   const validatedPayload = joi.validate(payload, joiSchema.getWidgetById);
 
-  return widgetValidation.throwErrorIfWidgetDoesNotExistInContextOfWorkspace(validatedPayload.id, validatedPayload.workspace);
+  const widget = await widgetValidation.throwErrorIfWidgetDoesNotExistInContextOfWorkspace(validatedPayload.id, validatedPayload.workspace);
+  return widgetHelpers.serializeWidget(widget);
 };
 
 exports.createWidget = async (payload, attachmentPayload) => {
@@ -100,10 +104,11 @@ exports.createWidget = async (payload, attachmentPayload) => {
     }
 
     if (!Object.keys(updatePayload).length) {
-      return widget;
+      return widgetHelpers.serializeWidget(widget);
     }
 
-    return widgetRepository.updateWidgetById(widget._id, updatePayload);
+    const updatedWidget = await widgetRepository.updateWidgetById(widget._id, updatePayload);
+    return widgetHelpers.serializeWidget(updatedWidget);
   } catch (error) {
     await removeUploadedFiles({ files: attachmentPayload });
     throw error;
@@ -128,32 +133,34 @@ exports.updateWidget = async (payload, attachmentPayload) => {
   }
 
   if (validatedPayload.settings && !lodash.isEqual(validatedPayload.settings, existingWidget?.settings)) {
-    if (validatedPayload.settings?.faqs?.length) {
-      await faqValidation.throwErrorIfAnyFAQDoesNotExistInContextOfWorkspace(normalizers.normalizeToArray(validatedPayload.settings?.faqs), String(existingWidget?.workspace?._id));
+    if (validatedPayload.settings.faqs?.length) {
+      await faqValidation.throwErrorIfAnyFAQDoesNotExistInContextOfWorkspace(normalizers.normalizeToArray(validatedPayload.settings.faqs), String(existingWidget.workspace._id));
     }
 
-    updatePayload.settings = validatedPayload.settings;
+    Object.assign(updatePayload, normalizers.flattenObject(validatedPayload.settings, "settings"));
   }
 
   const attachments = [
     {
       field: "settings.header.logo",
-      file: attachmentPayload?.header?.logo,
+      file: attachmentPayload?.files?.headerLogo,
       existingId: existingWidget.settings?.header?.logo?._id,
     },
     {
       field: "settings.header.avatar",
-      file: attachmentPayload?.header?.avatar,
+      file: attachmentPayload?.files?.headerAvatar,
       existingId: existingWidget.settings?.header?.avatar?._id,
     },
     {
       field: "settings.branding.logo",
-      file: attachmentPayload?.branding?.logo,
+      file: attachmentPayload?.files?.brandLogo,
       existingId: existingWidget.settings?.branding?.logo?._id,
     },
   ];
 
   for (const attachment of attachments) {
+    if (!attachment.file?.length) continue;
+
     await attachmentHelpers.buildAttachmentUpdate({
       update: updatePayload,
       field: attachment.field,
@@ -165,9 +172,18 @@ exports.updateWidget = async (payload, attachmentPayload) => {
     });
   }
 
-  if (!Object.keys(updatePayload).length) return existingWidget;
+  if (!Object.keys(updatePayload).length) {
+    return widgetHelpers.serializeWidget(existingWidget);
+  }
 
-  return widgetRepository.updateWidgetById(validatedPayload.id, updatePayload);
+  const widget = await widgetRepository.updateWidgetById(validatedPayload.id, updatePayload);
+
+  // emitters.toWorkspace(String(widget?.workspace?._id), SOCKET_EVENTS.WIDGET_CONFIG_UPDATED, {
+  //   widgetId: String(widget?._id),
+  //   publicKey: widget?.publicKey,
+  // });
+
+  return widgetHelpers.serializeWidget(widget);
 };
 
 exports.deleteWidget = async (payload) => {

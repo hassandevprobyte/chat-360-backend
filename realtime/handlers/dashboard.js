@@ -44,12 +44,7 @@ exports.registerDashboardHandlers = (io, socket) => {
     socket.data.memberships = new Map();
   }
 
-  // Workspaces joined by this socket:
-  // Map<string, { workspace, membership, role, permissions }>
   const joinedWorkspaces = socket.data.memberships;
-
-  // Conversations joined by this socket:
-  // Map<string, { workspaceId, visitorId }>
   const conversationRooms = new Map();
 
   const presenceEvents = {
