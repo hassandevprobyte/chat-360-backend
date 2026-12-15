@@ -51,6 +51,10 @@ const createApp = () => {
 
   // Static files
   app.use("/public", express.static(path.join(__dirname, "public")));
+  app.use("/public/embed", (req, res, next) => {
+    res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    next();
+  });
 
   // Common middleware
   app.use(pagination);

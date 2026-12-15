@@ -196,9 +196,9 @@ exports.deleteWidget = async (payload) => {
 
   const widget = await widgetValidation.throwErrorIfWidgetDoesNotExistInContextOfWorkspace(validatedPayload.id, validatedPayload.workspace);
 
-  await attachmentService.deleteAttachmentsByResource(MODELS.WIDGET, validatedPayload.id);
+  // await widgetCache.deleteWidgetCache(widget?.publicKey);
 
-  await widgetCache.deleteWidgetCache(widget?.publicKey);
+  await attachmentService.deleteAttachmentsByResource(MODELS.WIDGET, validatedPayload.id);
 
   await widgetRepository.deleteWidgetById(validatedPayload.id);
 
