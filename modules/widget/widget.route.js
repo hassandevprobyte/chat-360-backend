@@ -6,6 +6,7 @@ const widgetController = require("./widget.controller");
 
 // Middlewares
 const uploadMiddleware = require("../../middleware/uploadMiddleware");
+const { uploadLimiter } = require("../../middleware/rateLimiter");
 
 // Environment Variables
 const env = require("../../config/env");
@@ -16,8 +17,8 @@ const upload = uploadMiddleware({
   field: [{ name: "headerLogo", maxCount: 1 }, { name: "headerAvatar", maxCount: 1 }, , { name: "brandLogo", maxCount: 1 }],
 });
 
-router.route("/").get(widgetController.getWidgetsWithPagination).post(upload, widgetController.createWidget);
+router.route("/").get(widgetController.getWidgetsWithPagination).post(uploadLimiter, upload, widgetController.createWidget);
 router.route("/all").get(widgetController.getAllWidgets);
-router.route("/:id").get(widgetController.getWidgetById).patch(upload, widgetController.updateWidget).delete(widgetController.deleteWidget);
+router.route("/:id").get(widgetController.getWidgetById).patch(uploadLimiter, upload, widgetController.updateWidget).delete(widgetController.deleteWidget);
 
 module.exports = router;

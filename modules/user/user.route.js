@@ -6,6 +6,7 @@ const userController = require("./user.controller");
 
 // Middlewares
 const uploadMiddleware = require("../../middleware/uploadMiddleware");
+const { uploadLimiter } = require("../../middleware/rateLimiter");
 
 // Environment Variables
 const env = require("../../config/env");
@@ -16,8 +17,8 @@ const upload = uploadMiddleware({
   field: [{ name: "avatar", maxCount: 1 }],
 });
 
-router.route("/").get(userController.getUsersWithPagination).post(upload, userController.createUser);
+router.route("/").get(userController.getUsersWithPagination).post(uploadLimiter, upload, userController.createUser);
 router.route("/all").get(userController.getAllUsers);
-router.route("/:id").get(userController.getUserById).patch(upload, userController.updateUser).delete(userController.deleteUser);
+router.route("/:id").get(userController.getUserById).patch(uploadLimiter, upload, userController.updateUser).delete(userController.deleteUser);
 
 module.exports = router;
