@@ -1,5 +1,8 @@
 const lodash = require("lodash");
 
+// Caches
+const widgetCache = require("./widget.cache");
+
 // Services
 const attachmentService = require("../attachment/attachment.service");
 
@@ -178,6 +181,8 @@ exports.updateWidget = async (payload, attachmentPayload) => {
 
   const widget = await widgetRepository.updateWidgetById(validatedPayload.id, updatePayload);
 
+  await widgetCache.deleteWidgetCache(widget?.publicKey);
+
   // emitters.toWorkspace(String(widget?.workspace?._id), SOCKET_EVENTS.WIDGET_CONFIG_UPDATED, {
   //   widgetId: String(widget?._id),
   //   publicKey: widget?.publicKey,
@@ -189,8 +194,12 @@ exports.updateWidget = async (payload, attachmentPayload) => {
 exports.deleteWidget = async (payload) => {
   const validatedPayload = joi.validate(payload, joiSchema.getWidgetById);
 
-  await widgetValidation.throwErrorIfWidgetDoesNotExistInContextOfWorkspace(validatedPayload.id, validatedPayload.workspace);
+  const widget = await widgetValidation.throwErrorIfWidgetDoesNotExistInContextOfWorkspace(validatedPayload.id, validatedPayload.workspace);
+
   await attachmentService.deleteAttachmentsByResource(MODELS.WIDGET, validatedPayload.id);
+
+  await widgetCache.deleteWidgetCache(widget?.publicKey);
+
   await widgetRepository.deleteWidgetById(validatedPayload.id);
 
   return { deletedId: validatedPayload.id };

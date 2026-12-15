@@ -3,6 +3,11 @@ const Joi = require("../../config/joi");
 // Commons
 const { TYPES } = require("../../common/constants");
 
+exports.getWidgetConfig = Joi.object({
+  publicKey: Joi.string().trim().length(128).hex().required(),
+  req: Joi.object().unknown(true).required(),
+});
+
 exports.createVisitor = Joi.object({
   workspace: Joi.objectId().required(),
   website: Joi.objectId().required(),

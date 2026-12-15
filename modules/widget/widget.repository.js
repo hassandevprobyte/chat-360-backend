@@ -37,6 +37,10 @@ exports.getWidgetInContextOfWorkspaceAndWebsite = async (widgetId, workspaceId, 
   return Widget.findOne({ _id: widgetId, workspace: workspaceId, website: websiteId }).populate(POPULATION_PIPELINE).lean();
 };
 
+exports.getPublicKeysByworkspaceIdAndWebsiteId = async (workspaceId, websiteId) => {
+  return Widget.find({ workspace: workspaceId, website: websiteId }).select("publicKey").lean();
+};
+
 exports.deactivateAllWidgets = async (workspaceId, websiteId) => {
   return Widget.updateMany({ workspace: workspaceId, website: websiteId }, { isActive: false }).populate(POPULATION_PIPELINE).lean();
 };

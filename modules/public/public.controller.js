@@ -7,7 +7,12 @@ const pulicService = require("./public.service");
 // @route   GET /api/v1/widgets/:publicKey
 // @access  public
 exports.getWidgetConfig = asyncHandler(async (req, res) => {
-  const data = await pulicService.getWidgetConfig(req.params.publicKey, req);
+  const payload = {
+    publicKey: req.params.publicKey,
+    req
+  };
+
+  const data = await pulicService.getWidgetConfig(payload);
 
   res.status(200).json(data);
 });

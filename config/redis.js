@@ -67,10 +67,11 @@ exports.getTtl = async ({ connectionName = "default", key }) => {
   return exports.getRedis(connectionName).ttl(key);
 };
 
-exports.setKey = async ({ connectionName = "default", key, value, expiresIn }) => {
-  const serialized = JSON.stringify(value);
 
-  return expiresIn ? exports.getRedis(connectionName).set(key, serialized, "EX", expiresIn) : exports.getRedis(connectionName).set(key, serialized);
+exports.setKey = async ({ connectionName = "default", key, value, expiresIn }) => {
+  const transformedValue = JSON.stringify(value);
+
+  return expiresIn ? exports.getRedis(connectionName).set(key, transformedValue, "EX", expiresIn) : exports.getRedis(connectionName).set(key, transformedValue);
 };
 
 exports.deleteKey = async ({ connectionName = "default", key }) => {

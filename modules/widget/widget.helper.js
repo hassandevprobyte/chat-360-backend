@@ -15,8 +15,8 @@ const { MESSAGE, STATUSES, TIMEZONE, LOCALES } = require("../../common/constants
 const sanitize = require("../../common/utils/sanitize");
 const hashing = require("../../common/utils/hashing");
 
-exports.buildEmbedSnippet = (publicKey, widgetUrl = env.WIDGET_URL) => {
-  return `<script src="${widgetUrl}/embed/widget.js" data-widget="${publicKey}" async></script>`;
+exports.buildEmbedSnippet = (publicKey, widgetUrl = env.BASE_URL) => {
+  return `<script src="${widgetUrl}/public/embed/widget.js" data-widget="${publicKey}" async></script>`;
 };
 
 exports.transformWidget = (widget) => {

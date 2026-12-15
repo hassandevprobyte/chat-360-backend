@@ -123,8 +123,6 @@ exports.updateWorkspace = async (payload, attachmentPayload = {}) => {
       updatePayload.settings = validatedPayload.settings;
     }
 
-    console.attachmentPayload;
-
     await attachmentHelpers.buildAttachmentUpdate({
       update: updatePayload,
       field: "avatar",

@@ -15,7 +15,7 @@ exports.getAllWebsites = asyncHandler(async (req, res) => {
 });
 
 // @desc    Get websites with pagination
-// @route   GET /api/v1/websites
+// @route   GET /api/v1/websitesr
 // @access  Private
 exports.getWebsitesWithPagination = asyncHandler(async (req, res) => {
   const payload = {

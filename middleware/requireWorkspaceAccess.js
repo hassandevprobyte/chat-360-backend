@@ -23,11 +23,17 @@ const requireWorkspaceAccess = asyncHandler(async (req, res, next) => {
     return next();
   }
 
-  const member = await membershipReposotory.getMembershipByuserIdAndWorkspaceId(String(user?._id), String(workspace?._id));
-  if (member) {
+  const membership = await membershipReposotory.getMembershipByuserIdAndWorkspaceId(String(user?._id), String(workspace?._id));
+  if (membership) {
+    const permissions = PERMISSIONS[membership?.role?.toUpperCase()];
+
+    if (!permissions) {
+      throw Boom.forbidden(MESSAGE.error.auth.forbidden);
+    }
+
     req.context.access = {
-      role: member?.role,
-      permissions: PERMISSIONS[member?.role?.toUpperCase()],
+      role: membership?.role,
+      permissions,
     };
 
     return next();

@@ -4,6 +4,9 @@ const lodash = require("lodash");
 const visitorService = require("../visitor/visitor.service");
 const messageService = require("../message/message.service");
 
+// Caches
+const widgetCache = require("../widget/widget.cache");
+
 // Repositories
 const conversationRepository = require("../conversation/conversation.repository");
 const messageRepository = require("../message/message.repository");
@@ -32,12 +35,21 @@ const sanitize = require("../../common/utils/sanitize");
 const { TYPES, SOCKET_EVENTS, STATUSES } = require("../../common/constants");
 
 // Widget
-exports.getWidgetConfig = async (publicKey, req) => {
-  const { widget, website, workspace } = await widgetHelpers.resolveByPublicKey(publicKey);
+exports.getWidgetConfig = async (payload) => {
+  const validatedPayload = joi.validate(payload, joiSchema.getWidgetConfig);
+  const cachedWidget = await widgetCache.getWidgetCache(validatedPayload.publicKey);
 
-  widgetHelpers.assertOriginAllowed(website, req);
+  if (!cachedWidget) {
+    const { widget, website, workspace } = await widgetHelpers.resolveByPublicKey(validatedPayload.publicKey);
 
-  const agentsOnline = await presence.countOnlineAgents(String(workspace?._id)).catch(() => 0);
+    const cachePayload = { widget, website, workspace };
+
+    await widgetCache.setWidgetCache(validatedPayload.publicKey, cachePayload);
+  }
+
+  await widgetHelpers.assertOriginAllowed(website, validatedPayload.req);
+
+  const agentsOnline = await presence.countOnlineAgents(String(cachedWidget.workspace?._id)).catch(() => 0);
 
   return widgetHelpers.transformPublicWidgetConfig(widget, { website, isOnline: agentsOnline > 0, agentsOnline });
 };

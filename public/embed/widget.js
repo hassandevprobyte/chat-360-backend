@@ -1,9 +1,22 @@
 (() => {
   "use strict";
 
+  // Configuration
   const SCRIPT_ATTRIBUTE = "data-widget";
   const CONTAINER_ATTRIBUTE = "data-chat360-widget";
 
+  const API_ORIGIN = "https://rv10n5m4-8006.inc1.devtunnels.ms";
+  const WIDGET_ORIGIN = "https://2w5fh366-4176.inc1.devtunnels.ms";
+
+  const BOOTSTRAP_ENDPOINT = "/api/v1/public/widgets";
+  const IFRAME_PATH = "/embed";
+
+  const DEFAULT_SIZE = { width: 80, height: 80 };
+  const OPEN_SIZE = { width: 420, height: 650 };
+
+  const MAX_SIZE = { width: 600, height: 900 };
+
+  // Identify installation script
   const script = document.currentScript;
 
   if (!script) {
@@ -18,128 +31,235 @@
     return;
   }
 
-  // Prevent duplicate initialization for the same script.
   if (script.dataset.initialized === "true") return;
 
-  script.dataset.initialized = "true";
-
-  const widgetOrigin = new URL(script.src).origin;
-
-  // Prevent duplicate widget containers.
-  const existingWidget = document.querySelector(`[${CONTAINER_ATTRIBUTE}="${publicKey}"]`);
+  const existingWidget = Array.from(document.querySelectorAll(`[${CONTAINER_ATTRIBUTE}]`)).some((element) => element.getAttribute(CONTAINER_ATTRIBUTE) === publicKey);
 
   if (existingWidget) return;
 
-  const container = document.createElement("div");
+  script.dataset.initialized = "true";
 
-  container.setAttribute(CONTAINER_ATTRIBUTE, publicKey);
+  // Customer website origin
+  const websiteOrigin = window.location.origin;
 
-  Object.assign(container.style, {
-    position: "fixed",
-    right: "0",
-    bottom: "0",
-    width: "0",
-    height: "0",
-    zIndex: "2147483647",
-    overflow: "visible",
-  });
+  // Internal state
+  let container = null;
+  let iframe = null;
+  let embedToken = null;
+  let initialized = false;
+  let destroyed = false;
 
-  const iframe = document.createElement("iframe");
-
-  iframe.src = `${widgetOrigin}/embed/${encodeURIComponent(publicKey)}`;
-  iframe.title = "Chat360 Support Widget";
-  iframe.allow = "clipboard-write";
-  iframe.loading = "lazy";
-  iframe.referrerPolicy = "strict-origin-when-cross-origin";
-
-  Object.assign(iframe.style, {
-    position: "absolute",
-    right: "0",
-    bottom: "0",
-    width: "420px",
-    height: "650px",
-    maxWidth: "100vw",
-    maxHeight: "100dvh",
-    border: "0",
-    background: "transparent",
-    overflow: "hidden",
-    display: "block",
-  });
-
-  iframe.setAttribute("allowtransparency", "true");
-
-  container.appendChild(iframe);
-
-  const initializeWidget = () => {
-    if (!document.body) return;
-    document.body.appendChild(container);
+  // Helpers
+  const logError = (message, error) => {
+    console.error(`[Chat360] ${message}`, error || "");
   };
 
-  if (document.body) {
-    initializeWidget();
-  } else {
-    document.addEventListener("DOMContentLoaded", initializeWidget, {
-      once: true,
-    });
-  }
+  const sendToIframe = (type, payload = {}) => {
+    if (!iframe?.contentWindow || destroyed) return;
 
-  // Listen for resize messages from the widget iframe.
-  window.addEventListener("message", (event) => {
-    if (event.origin !== widgetOrigin) return;
-    if (event.source !== iframe.contentWindow) return;
+    iframe.contentWindow.postMessage(
+      {
+        source: "chat360",
+        type,
+        payload,
+      },
+      WIDGET_ORIGIN,
+    );
+  };
+
+  const setIframeSize = (width, height) => {
+    if (!iframe) return;
+
+    width = Number(width);
+    height = Number(height);
+
+    if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+      return;
+    }
+
+    const finalWidth = Math.min(Math.round(width), window.innerWidth, MAX_SIZE.width);
+
+    const finalHeight = Math.min(Math.round(height), window.innerHeight, MAX_SIZE.height);
+
+    iframe.style.width = `${finalWidth}px`;
+    iframe.style.height = `${finalHeight}px`;
+  };
+
+  // 1. Bootstrap API
+  const bootstrap = async () => {
+    const url = `${API_ORIGIN}${BOOTSTRAP_ENDPOINT}/` + `${encodeURIComponent(publicKey)}`;
+
+    const response = await fetch(url, {
+      method: "GET",
+      mode: "cors",
+      credentials: "omit",
+      headers: {
+        Accept: "application/json",
+      },
+    });
+
+    const result = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      throw new Error(result?.message || "Widget bootstrap failed.");
+    }
+
+    const token = result?.data?.embedToken;
+
+    if (!token) {
+      throw new Error("Embed token is missing.");
+    }
+
+    return token;
+  };
+
+  // 2. Create iframe
+  const createIframe = () => {
+    container = document.createElement("div");
+
+    container.setAttribute(CONTAINER_ATTRIBUTE, publicKey);
+
+    Object.assign(container.style, {
+      position: "fixed",
+      right: "0",
+      bottom: "0",
+      width: "0",
+      height: "0",
+      zIndex: "2147483647",
+      overflow: "visible",
+    });
+
+    iframe = document.createElement("iframe");
+
+    iframe.src = `${WIDGET_ORIGIN}${IFRAME_PATH}/` + encodeURIComponent(publicKey);
+
+    iframe.title = "Chat360 Support Widget";
+    iframe.allow = "clipboard-write";
+    iframe.referrerPolicy = "strict-origin";
+
+    Object.assign(iframe.style, {
+      position: "absolute",
+      right: "0",
+      bottom: "0",
+      width: `${DEFAULT_SIZE.width}px`,
+      height: `${DEFAULT_SIZE.height}px`,
+      maxWidth: "100vw",
+      maxHeight: "100dvh",
+      border: "0",
+      background: "transparent",
+      display: "block",
+    });
+
+    container.appendChild(iframe);
+
+    (document.body || document.documentElement).appendChild(container);
+  };
+
+  // 3. Handle iframe messages
+  const handleMessage = (event) => {
+    if (event.origin !== WIDGET_ORIGIN) return;
+
+    if (event.source !== iframe?.contentWindow) return;
 
     const message = event.data;
 
-    if (!message || message.source !== "chat360") return;
-
-    if (message.type === "WIDGET_RESIZE") {
-      const width = Number(message.payload?.width);
-      const height = Number(message.payload?.height);
-
-      if (!Number.isFinite(width) || !Number.isFinite(height)) return;
-
-      iframe.style.width = `${Math.min(Math.max(width, 0), window.innerWidth)}px`;
-      iframe.style.height = `${Math.min(Math.max(height, 0), window.innerHeight)}px`;
+    if (!message || typeof message !== "object" || message.source !== "chat360" || typeof message.type !== "string") {
+      return;
     }
-  });
+
+    switch (message.type) {
+      case "WIDGET_READY": {
+        if (initialized) return;
+
+        initialized = true;
+
+        // Pass token securely to the React application.
+        sendToIframe("WIDGET_INIT", {
+          embedToken,
+        });
+
+        break;
+      }
+
+      case "WIDGET_RESIZE": {
+        const { width, height } = message.payload || {};
+
+        setIframeSize(width, height);
+
+        break;
+      }
+
+      case "WIDGET_OPENED": {
+        const { width, height } = message.payload || {};
+
+        setIframeSize(width || OPEN_SIZE.width, height || OPEN_SIZE.height);
+
+        break;
+      }
+
+      case "WIDGET_CLOSED": {
+        setIframeSize(DEFAULT_SIZE.width, DEFAULT_SIZE.height);
+
+        break;
+      }
+
+      // Optional requests from the iframe to its parent.
+      case "WIDGET_REQUEST_OPEN": {
+        setIframeSize(OPEN_SIZE.width, OPEN_SIZE.height);
+
+        break;
+      }
+
+      case "WIDGET_REQUEST_CLOSE": {
+        setIframeSize(DEFAULT_SIZE.width, DEFAULT_SIZE.height);
+
+        break;
+      }
+
+      default:
+        break;
+    }
+  };
+
+  // 4. Cleanup
+  const destroy = () => {
+    if (destroyed) return;
+
+    destroyed = true;
+
+    window.removeEventListener("message", handleMessage);
+
+    container?.remove();
+
+    script.dataset.initialized = "false";
+  };
+
+  // 5. Initialize
+  const initialize = async () => {
+    try {
+      // Get permission from backend.
+      embedToken = await bootstrap();
+
+      if (destroyed) return;
+
+      // Register listener before creating iframe.
+      window.addEventListener("message", handleMessage);
+
+      // Create and append iframe.
+      createIframe();
+    } catch (error) {
+      logError("Unable to initialize widget.", error);
+      destroy();
+    }
+  };
+
+  // Start after document body is available.
+  if (document.body) {
+    initialize();
+  } else {
+    document.addEventListener("DOMContentLoaded", initialize, { once: true });
+  }
+
+  // Expose cleanup on this script element.
+  script.__chat360Destroy = destroy;
 })();
-
-// (() => {
-//   const script = document.currentScript;
-
-//   if (!script) return;
-
-//   const publicKey = script.dataset.widget;
-
-//   if (!publicKey) {
-//     console.error("[Chat360] Missing widget public key.");
-//     return;
-//   }
-
-//   // Use the origin hosting widget.js.
-//   const widgetOrigin = new URL(script.src).origin;
-
-//   const iframe = document.createElement("iframe");
-
-//   iframe.src = `${widgetOrigin}/embed/${encodeURIComponent(publicKey)}`;
-//   iframe.title = "Chat360 Support Widget";
-//   iframe.id = "chat360-widget";
-//   iframe.allow = "clipboard-write";
-//   iframe.loading = "lazy";
-
-//   Object.assign(iframe.style, {
-//     position: "fixed",
-//     bottom: "0",
-//     right: "0",
-//     width: "420px",
-//     height: "650px",
-//     border: "0",
-//     zIndex: "2147483647",
-//     background: "transparent",
-//     overflow: "hidden",
-//   });
-
-//   iframe.setAttribute("allowtransparency", "true");
-
-//   document.body.appendChild(iframe);
-// })();

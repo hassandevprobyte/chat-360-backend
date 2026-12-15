@@ -33,9 +33,13 @@ exports.signup = async (payload) => {
 
   await userValidation.throwErrorIfUserEmailExists(validatedPayload.email);
 
-  validatedPayload.role = PLATFORM_ROLES.USER;
-
-  const user = await userService.createUser(validatedPayload);
+  const userPayload = {
+    name: validatedPayload.name,
+    email: validatedPayload.email,
+    password: validatedPayload.password,
+    role: PLATFORM_ROLES.USER,
+  };
+  const user = await userService.createUser(userPayload);
   delete user.password;
 
   await workspaceService.createWorkspace({ createdBy: user._id });

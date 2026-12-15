@@ -81,7 +81,6 @@ exports.createWorkspace = asyncHandler(async (req, res) => {
 // @route   PATCH /api/v1/workspaces/:id
 // @access  Private
 exports.updateWorkspace = asyncHandler(async (req, res) => {
-  console.log(req);
   await workspaceScope.authorizeByScope(req.context?.user, req.context?.workspace?._id || req.params.id);
 
   const payload = {
@@ -101,8 +100,6 @@ exports.updateWorkspace = asyncHandler(async (req, res) => {
     uploadedBy: req.context?.user?._id,
   };
 
-  console.log(payload);
-  console.log(attachmentPayload);
   const data = await workspaceService.updateWorkspace(payload, attachmentPayload);
 
   res.status(200).json(data);

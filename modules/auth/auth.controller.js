@@ -17,6 +17,8 @@ exports.signup = asyncHandler(async (req, res) => {
     password: req.body.password,
   };
 
+  console.log(payload)
+
   const { accessToken, refreshToken, user } = await authService.signup(payload);
 
   res.cookie("accessToken", accessToken, {

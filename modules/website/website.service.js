@@ -1,5 +1,8 @@
 const lodash = require("lodash");
 
+// Caches
+const widgetCache = require("../widget/widget.cache");
+
 // Repositories
 const websiteRepository = require("./website.repository");
 
@@ -93,6 +96,8 @@ exports.updateWebsite = async (payload) => {
 
   if (!Object.keys(updatePayload).length) return existingWebsite;
 
+  await widgetCache.deleteWidgetCacheForWebsite(validatedPayload.workspace, validatedPayload.id);
+
   return websiteRepository.updateWebsiteById(validatedPayload.id, updatePayload);
 };
 
@@ -100,6 +105,8 @@ exports.deleteWebsite = async (payload) => {
   const validatedPayload = joi.validate(payload, joiSchema.getWebsiteById);
 
   await websiteValidation.throwErrorIfWebsiteDoesNotExistInContextOfWorkspace(validatedPayload.id, validatedPayload.workspace);
+
+  await widgetCache.deleteWidgetCacheForWebsite(validatedPayload.workspace, validatedPayload.id);
 
   await websiteRepository.deleteWebsiteById(validatedPayload.id);
 
