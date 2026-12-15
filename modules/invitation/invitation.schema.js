@@ -16,6 +16,7 @@ exports.baseSchema = Joi.object({
   status: Joi.string().valid(...Object.values(STATUSES.INVITATION)),
   expiresAt: Joi.date(),
   acceptedAt: Joi.date(),
+  revokedAt: Joi.date(),
   metadata: Joi.object().unknown(true).default({}),
 });
 
@@ -23,9 +24,14 @@ exports.createInvitation = exports.baseSchema
   .fork(["workspace", "email", "role", "invitedBy"], (schema) => schema.required())
   .fork("status", (schema) => schema.default(STATUSES.INVITATION.PENDING));
 
-exports.updateInvitation = exports.baseSchema.append({ id: Joi.objectId().required() }).fork(["email", "role", "acceptedAt", "invitedBy"], (schema) => schema.strip());
+exports.updateInvitation = exports.baseSchema.append({ id: Joi.objectId().required() }).fork(["email", "role", "acceptedAt", "invitedBy", "revokedAt"], (schema) => schema.strip());
 
 exports.acceptInvitation = Joi.object({
   token: Joi.string().max(1000).required(),
-  id: Joi.objectId().required(),
+  user: Joi.objectId().required(),
+});
+
+exports.revokeInvitation = Joi.object({
+  token: Joi.string().max(1000).required(),
+  user: Joi.objectId().required(),
 });

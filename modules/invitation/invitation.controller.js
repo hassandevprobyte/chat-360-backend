@@ -75,6 +75,20 @@ exports.acceptInvitation = asyncHandler(async (req, res) => {
   res.status(200).json(data);
 });
 
+// @desc    Revoke Invitation
+// @route   PATCH /api/v1/:slug/invitations/revoke
+// @access  Private
+exports.revokeInvitation = asyncHandler(async (req, res) => {
+  const payload = {
+    token: req.body.token,
+    id: req.context?.user?._id,
+  };
+
+  const data = await invitationService.revokeInvitation(payload);
+
+  res.status(200).json(data);
+});
+
 // @desc    Update Invitation
 // @route   PATCH /api/v1/:slug/invitations/:id
 // @access  Private

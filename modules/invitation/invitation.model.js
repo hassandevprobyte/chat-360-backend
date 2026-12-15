@@ -44,6 +44,10 @@ const schema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    revokedAt: {
+      type: Date,
+      default: null,
+    },
     metadata: {
       type: mongoose.Schema.Types.Mixed,
       default: {},

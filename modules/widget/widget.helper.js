@@ -13,7 +13,7 @@ const { MESSAGE, STATUSES, TIMEZONE, LOCALES } = require("../../common/constants
 
 // Utils
 const sanitize = require("../../common/utils/sanitize");
-const encryption = require("../../common/utils/encryption");
+const hashing = require("../../common/utils/hashing");
 
 exports.buildEmbedSnippet = (publicKey, widgetUrl = env.WIDGET_URL) => {
   return `<script src="${widgetUrl}/embed/widget.js" data-widget="${publicKey}" async></script>`;
@@ -37,7 +37,7 @@ exports.transformWidget = (widget) => {
 exports.resolveByPublicKey = async (publicKey) => {
   const widget = await widgetValidation.throwErrorIfWidgetPublicKeyDoesNotExist(publicKey);
 
-  if (encryption.decrypt(widget.publicKey) !== encryption.decrypt(publicKey)) {
+  if (!hashing.compare(publicKey, widget.publicKey)) {
     throw Boom.conflict(MESSAGE.error.auth.forbidden);
   }
 

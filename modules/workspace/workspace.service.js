@@ -123,6 +123,8 @@ exports.updateWorkspace = async (payload, attachmentPayload = {}) => {
       updatePayload.settings = validatedPayload.settings;
     }
 
+    console.attachmentPayload;
+
     await attachmentHelpers.buildAttachmentUpdate({
       update: updatePayload,
       field: "avatar",
@@ -144,8 +146,6 @@ exports.updateWorkspace = async (payload, attachmentPayload = {}) => {
 
 exports.deleteWorkspace = async (workspaceId) => {
   joi.validate(workspaceId, joiSchema.getWorkspaceById);
-
-  console.log("Workspace ID => ", workspaceId);
 
   await workspaceValidation.throwErrorIfWorkspaceDoesNotExist(workspaceId);
   await attachmentService.deleteAttachmentsByResource(MODELS.WORKSPACE, workspaceId);

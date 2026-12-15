@@ -24,7 +24,7 @@ const emitters = require("../../realtime/emitters");
 // Commons
 const generators = require("../../common/generators");
 const normalizers = require("../../common/normalizers");
-const encryption = require("../../common/utils/encryption");
+const hashing = require("../../common/utils/hashing");
 const removeUploadedFiles = require("../../common/utils/removeUploadedFiles");
 const { MODELS, SOCKET_EVENTS } = require("../../common/constants");
 
@@ -69,7 +69,7 @@ exports.createWidget = async (payload, attachmentPayload) => {
     }
 
     const publicKey = generators.generateRandomToken({ prefix: "pk", bytes: 64, encoding: "base64url" });
-    validatedPayload.publicKey = encryption.encrypt(publicKey);
+    validatedPayload.publicKey = hashing.hash(publicKey);
 
     const widget = await widgetRepository.createWidget(validatedPayload);
 

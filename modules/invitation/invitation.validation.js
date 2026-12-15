@@ -27,3 +27,21 @@ exports.throwErrorIfInvitationEmailExistInContextOfWorkspace = async (email, wor
 
   return invitations;
 };
+
+exports.throwErrorIfInvitationTokenHashDoesNotExist = async (tokenHash) => {
+  const invitation = await invitationRepository.getInvitationByTokenHash(tokenHash);
+
+  if (!invitation || invitation.revokedAt || invitation.expiresAt <= new Date()) {
+    throw Boom.badRequest(MESSAGE.error.invitation.notFound);
+  }
+
+  return invitation;
+};
+
+exports.throwErrorIfEmailIsIncorrect = (userEmail, invitationEmail) => {
+  if (userEmail !== invitationEmail) {
+    throw Boom.forbidden("This invitation belongs to another email address.");
+  }
+
+  return true;
+};

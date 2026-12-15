@@ -23,7 +23,7 @@ const env = require("../../config/env");
 
 // Commons
 const generators = require("../../common/generators");
-const encryption = require("../../common/utils/encryption");
+const hashing = require("../../common/utils/hashing");
 const { STATUSES } = require("../../common/constants");
 
 exports.getAllInvitations = async (filters) => {
@@ -64,11 +64,12 @@ exports.createInvitation = async (payload) => {
 
   const token = generators.generateRandomToken({ prefix: "invite", bytes: 16, encoding: "base64url" });
 
-  validatedPayload.tokenHash = encryption.encrypt(token);
+  validatedPayload.tokenHash = hashing.hash(token);
   validatedPayload.expiresAt = new Date(Date.now() + env.INVITATION.EXPIRES_IN * 60 * 1000);
 
   const invitation = invitationRepository.createInvitation(validatedPayload);
-  const invitationUrl = `${env.APP_URL}/${workspace.slug}/invitations/accept?token=${token}`;
+  const acceptUrl = `${env.APP_URL}/${workspace.slug}/invitations/accept?invitation=${token}`;
+  const revokeUrl = `${env.APP_URL}/${workspace.slug}/invitations/revoke?invitation=${token}`;
 
   const smtp = {
     host: env.SMTP.HOST,
@@ -85,7 +86,8 @@ exports.createInvitation = async (payload) => {
       <p>Hey ${validatedPayload.email.split("@")[0] || "there"},</p>
       <p>You have been invited to join <strong>${workspace.title}</strong>.</p>
       <p>Please click the link below to accept your invitation:</p>
-      <p><a href="${invitationUrl}">Accept Invitation</a></p>
+      <p><a href="${acceptUrl}">Accept Invitation</a></p>
+      <p><a href="${revokeUrl}">Revoke Invitation</a></p>
       <p>This invitation will expire in 5 days.</p>
       <p>Best regards,<br>${env.APP_NAME} Team</p>
     `,
@@ -107,30 +109,21 @@ exports.createInvitation = async (payload) => {
 
 exports.acceptInvitation = async (payload) => {
   const validatedPayload = joi.validate(payload, joiSchema.acceptInvitation);
+  const tokenHash = hashing.hash(validatedPayload.token);
 
-  const tokenHash = encryption.encrypt(validatedPayload.token);
+  const [invitation, user] = await Promise.all([
+    invitationValidation.throwErrorIfInvitationTokenHashDoesNotExist(tokenHash),
+    userValidation.throwErrorIfUserDoesNotExist(validatedPayload.user),
+  ]);
 
-  const invitation = await invitationRepository.getInvitationByTokenHash(tokenHash);
-
-  if (!invitation || invitation.expiresAt <= new Date()) {
-    throw Boom.badRequest("Invitation is invalid or expired.");
-  }
-
-  const user = await userValidation.throwErrorIfUserDoesNotExist(validatedPayload.user);
-
-  if (invitation.email !== user?.email) {
-    throw Boom.forbidden("This invitation belongs to another email address.");
-  }
-
-  if (!user?.isEmailVerified) {
-    throw Boom.forbidden("Please verify your email first.");
-  }
+  invitationValidation.throwErrorIfEmailIsIncorrect(user.email, invitation.email);
 
   const membershipPayload = {
-    workspace: invitation.workspace,
+    workspace: invitation?.workspace?._id,
     user: user?._id,
-    role: invitation.role,
+    role: invitation?.role,
     joinedAt: new Date(),
+    invitedBy: invitation?.invitedBy?._id,
   };
 
   const membership = await membershipService.createMembership(membershipPayload);
@@ -141,6 +134,23 @@ exports.acceptInvitation = async (payload) => {
   });
 
   return membership;
+};
+
+exports.revokeInvitation = async (payload) => {
+  const validatedPayload = joi.validate(payload, joiSchema.revokeInvitation);
+  const tokenHash = hashing.hash(validatedPayload.token);
+
+  const [invitation, user] = await Promise.all([
+    invitationValidation.throwErrorIfInvitationTokenHashDoesNotExist(tokenHash),
+    userValidation.throwErrorIfUserDoesNotExist(validatedPayload.user),
+  ]);
+
+  invitationValidation.throwErrorIfEmailIsIncorrect(user.email, invitation.email);
+
+  return invitationRepository.updateInvitationById(invitation._id, {
+    status: STATUSES.INVITATION.REVOKED,
+    revokedAt: new Date(),
+  });
 };
 
 exports.updateInvitation = async (payload) => {

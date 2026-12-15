@@ -11,6 +11,7 @@ const { env } = require("../../config");
 // @access  Public
 exports.signup = asyncHandler(async (req, res) => {
   const payload = {
+    invitation: req.query.invitation,
     name: req.body.name,
     email: req.body.email,
     password: req.body.password,
@@ -69,6 +70,7 @@ exports.resendOtp = asyncHandler(async (req, res) => {
 // @access  Public
 exports.login = asyncHandler(async (req, res) => {
   const payload = {
+    invitation: req.query.invitation,
     email: req.body.email,
     password: req.body.password,
   };

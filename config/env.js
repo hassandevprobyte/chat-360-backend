@@ -27,6 +27,9 @@ const envSchema = Joi.object({
   ENCRYPTION_ALGORITHM: Joi.string().required(),
   ENCRYPTION_IV_LENGTH: Joi.number().min(0).max(64).required(),
 
+  HASHING_KEY: Joi.string().required(),
+  HASHING_ALGORITHM: Joi.string().required(),
+
   OTP_SECRET: Joi.string().required(),
   OTP_LENGTH: Joi.number().integer().min(4).max(10).default(6),
   OTP_MAX_ATTEMPTS: Joi.number().integer().max(3).default(3),
@@ -102,6 +105,10 @@ const env = {
     KEY: envVars.ENCRYPTION_KEY,
     ALGORITHM: envVars.ENCRYPTION_ALGORITHM,
     IV_LENGTH: envVars.ENCRYPTION_IV_LENGTH,
+  },
+  HASHING: {
+    KEY: envVars.HASHING_KEY,
+    ALGORITHM: envVars.HASHING_ALGORITHM,
   },
   OTP: {
     SECRET: envVars.OTP_SECRET,

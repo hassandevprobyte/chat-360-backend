@@ -4,6 +4,7 @@ const Joi = require("../../config/joi");
 const { env } = require("../../config");
 
 exports.signup = Joi.object({
+  invitation: Joi.string().trim().optional(),
   name: Joi.string().trim().min(2).max(255).required(),
   email: Joi.string().email().lowercase().trim().min(2).max(255).required(),
   password: Joi.string().min(6).max(255).required(),
@@ -19,6 +20,7 @@ exports.resendOtp = Joi.object({
 }).unknown(false);
 
 exports.login = Joi.object({
+  invitation: Joi.string().trim().optional(),
   email: Joi.string().email().lowercase().trim().min(2).max(255).required(),
   password: Joi.string().trim().required(),
 }).unknown(false);

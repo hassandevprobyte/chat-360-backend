@@ -192,6 +192,7 @@ exports.MESSAGE = Object.freeze({
     invitation: {
       notFound: "Invitation not found",
       alreadyExists: "Invitation already exists",
+      invalidEmail: "Invitation belongs to another email",
     },
     membership: {
       notFound: "Membership not found",

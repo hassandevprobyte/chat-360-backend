@@ -5,6 +5,8 @@ const jwt = require("jsonwebtoken");
 const userService = require("../user/user.service");
 const otpService = require("../otp/otp.service");
 const workspaceService = require("../workspace/workspace.service");
+const invitationService = require("../invitation/invitation.service");
+const membershipService = require("../membership/membership.service");
 
 // Repositories
 const userRepository = require("../user/user.repository");
@@ -16,16 +18,15 @@ const authValidation = require("./auth.validation");
 const userValidation = require("../user/user.validation");
 
 // Environment Variables
-const { env } = require("../../config");
-
-// Constants
-const { PLATFORM_ROLES } = require("../../common/constants");
+const env = require("../../config/env");
 
 // Heplers
 const authHelpers = require("./auth.helper");
 
 // Commons
+const { PLATFORM_ROLES } = require("../../common/constants");
 const emailHelpers = require("../../common/helpers/emailHelpers");
+const hashing = require("../../common/utils/hashing");
 
 exports.signup = async (payload) => {
   const validatedPayload = joi.validate(payload, joiSchema.signup);
@@ -76,13 +77,24 @@ exports.signup = async (payload) => {
   const { _id, ...userData } = user.toObject();
   userData.id = user._id;
 
-  if (user.role !== PLATFORM_ROLES.SUPER_ADMIN) {
-    userData.workspaces = await authHelpers.getUserWorkspaces(_id);
+  if (userData.role !== PLATFORM_ROLES.SUPER_ADMIN) {
+    if (validatedPayload.invitation) {
+      try {
+        await invitationService.acceptInvitation({
+          token: validatedPayload.invitation,
+          user: userData?.id,
+        });
+      } catch (error) {
+        logger.warn("Invitation acceptance failed:", error.message);
+      }
+    }
+
+    userData.workspaces = await authHelpers.getUserWorkspaces(userData.id);
   }
 
   // Tokens
-  const accessToken = `Bearer ${jwt.sign({ id: user._id }, env.JWT.ACCESS_TOKEN_SECRET, { expiresIn: env.JWT.ACCESS_TOKEN_EXPIRES_IN })}`;
-  const refreshToken = `Bearer ${jwt.sign({ id: user._id }, env.JWT.REFRESH_TOKEN_SECRET, { expiresIn: env.JWT.REFRESH_TOKEN_EXPIRES_IN })}`;
+  const accessToken = `Bearer ${jwt.sign({ id: userData.id }, env.JWT.ACCESS_TOKEN_SECRET, { expiresIn: env.JWT.ACCESS_TOKEN_EXPIRES_IN })}`;
+  const refreshToken = `Bearer ${jwt.sign({ id: userData.id }, env.JWT.REFRESH_TOKEN_SECRET, { expiresIn: env.JWT.REFRESH_TOKEN_EXPIRES_IN })}`;
 
   return { user: userData, accessToken, refreshToken };
 };
@@ -176,12 +188,23 @@ exports.login = async (payload) => {
   userData.id = user._id;
 
   if (user.role !== PLATFORM_ROLES.SUPER_ADMIN) {
-    userData.workspaces = await authHelpers.getUserWorkspaces(_id);
+    if (validatedPayload.invitation) {
+      try {
+        await invitationService.acceptInvitation({
+          token: validatedPayload.invitation,
+          user: userData?.id,
+        });
+      } catch (error) {
+        logger.warn("Invitation acceptance failed:", error.message);
+      }
+    }
+
+    userData.workspaces = await authHelpers.getUserWorkspaces(userData?.id);
   }
 
   // Tokens
-  const accessToken = `Bearer ${jwt.sign({ id: user._id }, env.JWT.ACCESS_TOKEN_SECRET, { expiresIn: "7d" })}`;
-  const refreshToken = `Bearer ${jwt.sign({ id: user._id }, env.JWT.REFRESH_TOKEN_SECRET, { expiresIn: "30d" })}`;
+  const accessToken = `Bearer ${jwt.sign({ id: userData?.id }, env.JWT.ACCESS_TOKEN_SECRET, { expiresIn: "7d" })}`;
+  const refreshToken = `Bearer ${jwt.sign({ id: userData?.id }, env.JWT.REFRESH_TOKEN_SECRET, { expiresIn: "30d" })}`;
 
   return { user: userData, accessToken, refreshToken };
 };
