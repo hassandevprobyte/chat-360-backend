@@ -22,17 +22,17 @@ const visitorAuth = asyncHandler(async (req, res, next) => {
 
     widgetHelpers.assertOriginAllowed(website, req);
 
-    const visitor = await visitorValidation.throwErrorIfVisitorDoesNotExistInContextOfWorkspace(payload.sub, workspace._id);
+    const visitor = await visitorValidation.throwErrorIfVisitorDoesNotExistInContext(payload.sub, workspace._id, website._id, widget._id);
 
     if (visitor.anonymousId !== payload.aid) {
       throw Boom.forbidden(MESSAGE.error.auth.forbidden);
     }
 
     req.context = {
-      visitor,
       workspace,
       website,
       widget,
+      visitor,
     };
 
     return next();

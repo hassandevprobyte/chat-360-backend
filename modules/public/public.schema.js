@@ -1,25 +1,88 @@
 const Joi = require("../../config/joi");
 
+// Commons
+const { TYPES } = require("../../common/constants");
+
 exports.createVisitor = Joi.object({
   workspace: Joi.objectId().required(),
   website: Joi.objectId().required(),
-  widget: Joi.objectId().allow(null),
+  widget: Joi.objectId(),
   anonymousId: Joi.string().trim().required(),
-  title: Joi.string().trim().max(120).allow(null),
-  email: Joi.string().trim().lowercase().email().max(254).allow(null),
-  phone: Joi.string().trim().max(40).allow(null),
+  title: Joi.string().trim().max(120),
+  email: Joi.string().trim().lowercase().email().max(254),
+  phone: Joi.string().trim().max(40),
   isIdentified: Joi.boolean(),
-  currentPage: Joi.string().max(512).allow(null),
-  referrer: Joi.string().max(512).allow(null),
-  browser: Joi.string().max(40).allow(null),
-  operatingSystem: Joi.string().max(40).allow(null),
-  device: Joi.string().max(20).allow(null),
-  country: Joi.string().length(2).uppercase().allow(null),
-  language: Joi.string().max(16).allow(null),
+  currentPage: Joi.string().max(512),
+  referrer: Joi.string().max(512),
+  browser: Joi.string().max(40),
+  operatingSystem: Joi.string().max(40),
+  device: Joi.string().max(20),
+  country: Joi.string().length(2).uppercase(),
+  language: Joi.string().max(16),
   firstSeenAt: Joi.date(),
   lastSeenAt: Joi.date(),
   lastActiveAt: Joi.date(),
   isOnline: Joi.boolean(),
   sessionCount: Joi.number().integer().min(0),
   metadata: Joi.object().unknown(true).default({}),
+});
+
+exports.identifyVisitor = Joi.object({
+  workspace: Joi.objectId().required(),
+  website: Joi.objectId().required(),
+  widget: Joi.objectId().required(),
+  visitor: Joi.objectId().required(),
+  title: Joi.string().trim().max(120),
+  email: Joi.string().trim().lowercase().email().max(254),
+  phone: Joi.string().trim().max(40),
+  metadata: Joi.object().unknown(true).default({}),
+});
+
+exports.trackVisitor = Joi.object({
+  workspace: Joi.objectId().required(),
+  website: Joi.objectId().required(),
+  widget: Joi.objectId().required(),
+  visitor: Joi.objectId().required(),
+  currentPage: Joi.string().max(512),
+});
+
+exports.offlineVisitor = Joi.object({
+  workspace: Joi.objectId().required(),
+  website: Joi.objectId().required(),
+  widget: Joi.objectId().required(),
+  visitor: Joi.objectId().required(),
+});
+
+exports.getConversation = Joi.object({
+  id: Joi.objectId().required(),
+  workspace: Joi.objectId().required(),
+  website: Joi.objectId().required(),
+  widget: Joi.objectId().required(),
+  visitor: Joi.objectId().required(),
+});
+
+exports.getMessages = Joi.object({
+  id: Joi.objectId().required(),
+  workspace: Joi.objectId().required(),
+  website: Joi.objectId().required(),
+  widget: Joi.objectId().required(),
+  visitor: Joi.objectId().required(),
+});
+
+exports.sendMessage = Joi.object({
+  id: Joi.objectId().required(),
+  workspace: Joi.objectId().required(),
+  website: Joi.objectId().required(),
+  widget: Joi.objectId().required(),
+  visitor: Joi.objectId().required(),
+  type: Joi.string().valid(...Object.values(TYPES.MESSAGE)),
+  content: Joi.string().trim().lowercase().max(10000),
+});
+
+exports.readConversation = Joi.object({
+  id: Joi.objectId().required(),
+  workspace: Joi.objectId().required(),
+  website: Joi.objectId().required(),
+  widget: Joi.objectId().required(),
+  visitor: Joi.objectId().required(),
 });

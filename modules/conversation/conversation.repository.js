@@ -36,6 +36,10 @@ exports.getConversationByVisitorIdAndWorkspaceId = async (visitorId, workspaceId
   return Conversation.findOne({ visitor: visitorId, workspace: workspaceId }).populate(POPULATION_PIPELINE).lean();
 };
 
+exports.getConversationByContext = async (conversationId, workspaceId, websiteId, widgetId, visitorId) => {
+  return Conversation.findOne({ _id: conversationId, workspace: workspaceId, website: websiteId, widget: widgetId, visitor: visitorId }).populate(POPULATION_PIPELINE).lean();
+};
+
 exports.createConversation = async (payload) => {
   return Conversation.create(payload);
 };

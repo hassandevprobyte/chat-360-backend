@@ -34,6 +34,10 @@ exports.updateMessageById = async (messageId, payload) => {
   return Message.findByIdAndUpdate(messageId, payload, { returnDocument: "after" });
 };
 
+exports.bulkUpdateMessages = async (filters, payload) => {
+  return Message.updateMany(filters, payload);
+};
+
 exports.deleteMessageById = async (messageId) => {
   return Message.findByIdAndDelete(messageId);
 };

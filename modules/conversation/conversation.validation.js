@@ -16,6 +16,16 @@ exports.throwErrorIfConversationDoesNotExistInContextOfWorkspace = async (conver
   return conversation;
 };
 
+exports.throwErrorIfConversationDoesNotExistInContext = async (conversationId, workspaceId, websiteId, widgetId, visitorId) => {
+  const conversation = await conversationRepository.getConversationByContext(conversationId, workspaceId, websiteId, widgetId, visitorId);
+
+  if (!conversation) {
+    throw Boom.notFound(MESSAGE.error.conversation.notFound);
+  }
+
+  return conversation;
+};
+
 exports.throwErrorIfConversationIsClosed = (conversation) => {
   if (conversation.status === STATUSES.CONVERSATION.CLOSED) {
     throw Boom.conflict(MESSAGE.error.conversation.markedClosed);
