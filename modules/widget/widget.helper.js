@@ -8,10 +8,8 @@ const workspaceValidation = require("../workspace/workspace.validation");
 // Rnvironment Variables
 const env = require("../../config/env");
 
-// Common
+// Commons
 const { MESSAGE, STATUSES, TIMEZONE, LOCALES } = require("../../common/constants");
-
-// Utils
 const sanitize = require("../../common/utils/sanitize");
 const hashing = require("../../common/utils/hashing");
 
@@ -37,7 +35,11 @@ exports.transformWidget = (widget) => {
 exports.resolveByPublicKey = async (publicKey) => {
   const widget = await widgetValidation.throwErrorIfWidgetPublicKeyDoesNotExist(publicKey);
 
-  if (!hashing.compare(publicKey, widget.publicKey)) {
+  // if (!hashing.compare(publicKey, widget.publicKey)) {
+  //   throw Boom.conflict(MESSAGE.error.auth.forbidden);
+  // }
+
+  if (publicKey !== widget.publicKey) {
     throw Boom.conflict(MESSAGE.error.auth.forbidden);
   }
 
@@ -45,7 +47,7 @@ exports.resolveByPublicKey = async (publicKey) => {
     throw Boom.conflict(MESSAGE.error.widget.inActive);
   }
 
-  const [website, workspace] = await Promise.all([
+  const [workspace, website] = await Promise.all([
     workspaceValidation.throwErrorIfWorkspaceDoesNotExist(String(widget?.workspace?._id)),
     websiteValidation.throwErrorIfWebsiteDoesNotExistInContextOfWorkspace(String(widget?.website?._id), String(widget?.workspace?._id)),
   ]);
@@ -73,6 +75,7 @@ exports.resolveByIds = async ({ ws, site, wid }) => {
 
 exports.requestOriginHost = (req) => {
   const origin = req.get("origin") || req.get("referer") || "";
+
   return origin ? sanitize.originToHost(origin) : null;
 };
 

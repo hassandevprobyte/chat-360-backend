@@ -10,9 +10,9 @@ exports.getWebsiteById = Joi.object({
 
 exports.baseSchema = Joi.object({
   workspace: Joi.objectId(),
-  title: Joi.string().trim().min(1).max(120),
-  domain: Joi.string().trim().lowercase().max(253).required(),
-  allowedDomains: Joi.array().items(Joi.string().trim().lowercase().max(253)),
+  title: Joi.string().trim().lowercase().min(1).max(120),
+  domain: Joi.string().trim().max(253).required(),
+  allowedDomains: Joi.array().items(Joi.string().trim().max(253)).max(10),
   status: Joi.string().valid(...Object.values(STATUSES.WEBSITE)),
   verificationStatus: Joi.string().valid(...Object.values(STATUSES.VERIFICATION)),
   verificationToken: Joi.string().allow(null),
@@ -39,6 +39,6 @@ exports.createWebsite = exports.baseSchema
 
 exports.updateWebsite = exports.baseSchema
   .append({ id: Joi.objectId().required() })
-  .fork(["workspace", "verificationStatus", "verificationToken", "verificationMethod", "verifiedAt", "lastVerificationAttemptAt", "lastVerificationError", "deletedAt"], (schema) =>
+  .fork(["verificationStatus", "verificationToken", "verificationMethod", "verifiedAt", "lastVerificationAttemptAt", "lastVerificationError", "deletedAt"], (schema) =>
     schema.strip(),
   );

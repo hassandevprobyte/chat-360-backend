@@ -3,7 +3,7 @@ const express = require("express");
 const router = express.Router();
 
 // Middlewares
-const { authLimiter, publicLimiter } = require("../middleware/rateLimiter");
+const { authLimiter, apiLimiter } = require("../middleware/rateLimiter");
 const checkPermissions = require("../middleware/checkPermissions");
 const protect = require("../middleware/authMiddleware");
 const queryFilters = require("../middleware/queryFilters");
@@ -64,8 +64,8 @@ const registerRoutes = (routes, { permissions = false } = {}) => {
 };
 
 router.use("/auth", authLimiter, require("./auth/auth.route"));
-router.use("/", protect, requirePlatformAccess, registerRoutes(platformRoutes, { permissions: true }));
-router.use("/:slug", protect, requireWorkspaceContext, requireWorkspaceAccess, registerRoutes(workspaceRoutes, { permissions: true }));
-router.use("/public", publicLimiter, require("./public/public.route"));
+
+router.use("/", protect, apiLimiter, requirePlatformAccess, registerRoutes(platformRoutes, { permissions: true }));
+router.use("/:slug", protect, apiLimiter, requireWorkspaceContext, requireWorkspaceAccess, registerRoutes(workspaceRoutes, { permissions: true }));
 
 module.exports = router;

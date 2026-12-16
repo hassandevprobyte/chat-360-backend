@@ -8,6 +8,9 @@ const visitorValidation = require("../modules/visitor/visitor.validation");
 const widgetHelpers = require("../modules/widget/widget.helper");
 const visitorHelpers = require("../modules/visitor/visitor.helper");
 
+// Commons
+const { MESSAGE } = require("../common/constants");
+
 const visitorAuth = asyncHandler(async (req, res, next) => {
   try {
     const accessToken = req.header("x-visitor-token");

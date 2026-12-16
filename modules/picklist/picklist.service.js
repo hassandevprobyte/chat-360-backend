@@ -103,8 +103,6 @@ exports.createPicklist = async (payload) => {
 exports.updatePicklist = async (payload) => {
   const validatedPayload = joi.validate(payload, joiSchema.updatePicklist);
 
-  console.log(validatedPayload);
-
   const existingPicklist = await picklistValidation.throwErrorIfPicklistDoesNotExist(validatedPayload.id);
 
   const updatePayload = {};

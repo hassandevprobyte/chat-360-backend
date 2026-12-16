@@ -14,7 +14,7 @@ const websiteValidation = require("../modules/website/website.validation");
 const widgetHelpers = require("../modules/widget/widget.helper");
 const visitorHelpers = require("../modules/visitor/visitor.helper");
 
-// Events
+// Commons
 const { SOCKET_ROOMS } = require("../common/constants");
 
 // Environment Variables

@@ -18,7 +18,9 @@ const upload = uploadMiddleware({
   field: [{ name: "attachments", maxCount: 10 }],
 });
 
-router.route("/widget/:publicKey").get(publicController.getWidgetConfig).post(publicController.createVisitor);
+router.use(publicLimiter);
+
+router.route("/widgets/:publicKey").get(publicController.getWidgetConfig).post(publicController.createVisitor);
 
 router.use(visitorAuth);
 

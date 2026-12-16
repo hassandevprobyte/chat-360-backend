@@ -9,7 +9,7 @@ const pulicService = require("./public.service");
 exports.getWidgetConfig = asyncHandler(async (req, res) => {
   const payload = {
     publicKey: req.params.publicKey,
-    req
+    req,
   };
 
   const data = await pulicService.getWidgetConfig(payload);

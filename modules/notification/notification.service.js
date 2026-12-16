@@ -1,5 +1,3 @@
-const lodash = require("lodash");
-
 // Repositories
 const notificationRepository = require("./notification.repository");
 
@@ -14,9 +12,7 @@ const workspaceValidation = require("../workspace/workspace.validation");
 const emitters = require("../../realtime/emitters");
 
 // Commons
-const { MODELS, TYPES, SOCKET_EVENTS } = require("../../common/constants");
-const removeUploadedFiles = require("../../common/utils/removeUploadedFiles");
-const validators = require("../../common/validators");
+const { SOCKET_EVENTS } = require("../../common/constants");
 
 exports.getAllNotifications = async (filters) => {
   return notificationRepository.getAllNotifications(filters);
@@ -61,7 +57,7 @@ exports.createNotification = async (payload) => {
   const notifications = await notificationRepository.bulkCreateNotifications(bulkNotificationPayload);
 
   notifications.forEach((notification) => {
-    emitters.toUser(notification.user, SOCKET_EVENTS.NOTIFICATION_CREATED, notification);
+    emitters.toUser(String(notification?.user?._id), SOCKET_EVENTS.NOTIFICATION_CREATED, notification);
   });
 
   return notifications;

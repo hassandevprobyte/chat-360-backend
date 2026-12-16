@@ -39,7 +39,6 @@ exports.throwErrorIfPicklistDoesNotExistInParentPicklist = async (picklistId, pa
 
 exports.throwErrorIfPicklistDoesNotExistInContext = async (picklistId, workspace, resource, field, parentPicklist) => {
   const picklist = await picklistRepository.getPicklistByIdAndContext(picklistId, workspace, resource, field, parentPicklist);
-  console.log("1 Context => ", picklist);
 
   if (!picklist) {
     throw Boom.notFound(message.error.picklist.invalidContext);

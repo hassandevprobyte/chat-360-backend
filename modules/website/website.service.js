@@ -96,7 +96,7 @@ exports.updateWebsite = async (payload) => {
 
   if (!Object.keys(updatePayload).length) return existingWebsite;
 
-  await widgetCache.deleteWidgetCacheForWebsite(validatedPayload.workspace, validatedPayload.id);
+  // await widgetCache.deleteWidgetCacheForWebsite(validatedPayload.workspace, validatedPayload.id);
 
   return websiteRepository.updateWebsiteById(validatedPayload.id, updatePayload);
 };

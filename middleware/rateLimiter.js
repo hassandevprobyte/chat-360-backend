@@ -47,7 +47,9 @@ exports.apiLimiter = exports.createLimiter({
   windowMs: env.RATE_LIMIT.WINDOW_MS,
   max: env.RATE_LIMIT.MAX,
   prefix: "api",
-  keyGenerator: (req) => (req.user ? `u:${req.user.id}` : `ip:${ipKeyGenerator(req.ip)}`),
+  keyGenerator: (req) => {
+    return req?.context?.user ? `u:${req?.context?.user?._id}` : `ip:${ipKeyGenerator(req?.ip)}`;
+  },
 });
 
 exports.authLimiter = exports.createLimiter({
@@ -55,9 +57,9 @@ exports.authLimiter = exports.createLimiter({
   max: env.AUTH_RATE_LIMIT.MAX,
   prefix: "auth",
   keyGenerator: (req) => {
-    const email = req.body?.email ? String(req.body.email).trim().toLowerCase() : "anon";
+    const email = req?.body?.email ? String(req?.body?.email).trim().toLowerCase() : "anon";
 
-    return `${ipKeyGenerator(req.ip)}:${email}`;
+    return `${ipKeyGenerator(req?.ip)}:${email}`;
   },
 });
 
@@ -66,10 +68,15 @@ exports.publicLimiter = exports.createLimiter({
   max: env.PUBLIC_RATE_LIMIT.MAX,
   prefix: "public",
   keyGenerator: (req) => {
-    if (req.visitor) return `v:${req.visitor.id}`;
-    if (req.params?.publicKey) return `w:${req.params.publicKey}:${ipKeyGenerator(req.ip)}`;
+    if (req?.context?.visitor) {
+      return `v:${req?.context?.visitor?._id}`;
+    }
 
-    return `ip:${ipKeyGenerator(req.ip)}`;
+    if (req?.params?.publicKey) {
+      return `w:${req?.params?.publicKey}:${ipKeyGenerator(req?.ip)}`;
+    }
+
+    return `ip:${ipKeyGenerator(req?.ip)}`;
   },
 });
 
@@ -77,7 +84,9 @@ exports.visitorMessageLimiter = exports.createLimiter({
   windowMs: env.VISITOR_RATE_LIMIT.WINDOW_MS,
   max: env.VISITOR_RATE_LIMIT.MAX,
   prefix: "visitor-msg",
-  keyGenerator: (req) => (req.visitor ? `v:${req.visitor.id}` : `ip:${ipKeyGenerator(req.ip)}`),
+  keyGenerator: (req) => {
+    return req?.context?.visitor ? `v:${req?.context?.visitor?._id}` : `ip:${ipKeyGenerator(req?.ip)}`;
+  },
 });
 
 exports.uploadLimiter = exports.createLimiter({
@@ -85,9 +94,14 @@ exports.uploadLimiter = exports.createLimiter({
   max: env.UPLOAD_RATE_LIMIT.MAX,
   prefix: "upload",
   keyGenerator: (req) => {
-    if (req.user) return `u:${req.user.id}`;
-    if (req.visitor) return `v:${req.visitor.id}`;
+    if (req?.context?.user) {
+      return `u:${req?.context?.user?._id}`;
+    }
 
-    return `ip:${ipKeyGenerator(req.ip)}`;
+    if (req?.context?.visitor) {
+      return `v:${req?.context?.visitor?._id}`;
+    }
+
+    return `ip:${ipKeyGenerator(req?.ip)}`;
   },
 });

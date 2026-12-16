@@ -17,8 +17,6 @@ exports.signup = asyncHandler(async (req, res) => {
     password: req.body.password,
   };
 
-  console.log(payload)
-
   const { accessToken, refreshToken, user } = await authService.signup(payload);
 
   res.cookie("accessToken", accessToken, {
@@ -102,7 +100,6 @@ exports.login = asyncHandler(async (req, res) => {
 // @route   GET /api/v1/auth/refresh
 // @access  Public
 exports.refresh = asyncHandler(async (req, res) => {
-  console.log("Refresh token => ", req.cookies);
   const { accessToken } = await authService.refresh(req.cookies?.refreshToken);
 
   res.cookie("accessToken", accessToken, {

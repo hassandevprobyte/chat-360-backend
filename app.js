@@ -21,6 +21,7 @@ const requestLogger = require("./middleware/requestLogger");
 
 // Routes
 const routes = require("./modules");
+const publicRoutes = require("./modules/public/public.route");
 
 const createApp = () => {
   const app = express();
@@ -65,6 +66,7 @@ const createApp = () => {
 
   // API routes
   app.use("/api/v1", pagination);
+  app.use("/api/v1/public", publicRoutes);
   app.use("/api/v1", routes);
 
   // 404 handler

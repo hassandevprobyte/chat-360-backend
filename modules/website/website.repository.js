@@ -27,7 +27,9 @@ exports.getWebsiteByDomain = async (workspaceId, domain) => {
 };
 
 exports.getWebsiteByIdAndAllowedDomain = async (websiteId, domain) => {
-  return Website.findOne({ _id: websiteId, allowedDomains: domain }).populate(POPULATION_PIPELINE).lean();
+  return Website.findOne({ _id: websiteId, allowedDomains: { $in: domain } })
+    .populate(POPULATION_PIPELINE)
+    .lean();
 };
 
 exports.createWebsite = async (payload) => {
