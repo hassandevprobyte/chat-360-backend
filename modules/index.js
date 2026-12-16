@@ -16,6 +16,7 @@ const { MODELS } = require("../common/constants");
 
 // Admin routes
 const platformRoutes = [
+  { path: "/notifications", resource: MODELS.NOTIFICATION, route: require("./notification/notification.route") },
   { path: "/users", resource: MODELS.USER, route: require("./user/user.route") },
   { path: "/workspaces", resource: MODELS.WORKSPACE, route: require("./workspace/workspace.platform.route") },
 ];
@@ -31,6 +32,7 @@ const workspaceRoutes = [
   { path: "/invitations", resource: MODELS.INVITATION, route: require("./invitation/invitation.route") },
   { path: "/memberships", resource: MODELS.MEMBERSHIP, route: require("./membership/membership.route") },
   { path: "/messages", resource: MODELS.MESSAGE, route: require("./message/message.route") },
+  { path: "/notifications", resource: MODELS.NOTIFICATION, route: require("./notification/notification.route") },
   { path: "/tags", resource: MODELS.TAG, route: require("./tag/tag.route") },
   { path: "/users", resource: MODELS.USER, route: require("./user/user.route") },
   { path: "/visitors", resource: MODELS.VISITOR, route: require("./visitor/visitor.route") },

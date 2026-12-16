@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const express = require("express");
 const path = require("path");
 const helmet = require("helmet");
@@ -6,11 +7,15 @@ const mongoSanitize = require("express-mongo-sanitize");
 const cookieParser = require("cookie-parser");
 const compression = require("compression");
 
+// Environment Variables
+const env = require("./config/env");
+
 // Config
-const { corsOptions, env } = require("./config");
+const { corsOptions } = require("./config/cors");
 
 // Middleware
 const { errorHandler } = require("./middleware/errorHandler");
+const healthCheck = require("./middleware/healthCheck");
 const pagination = require("./middleware/pagination");
 const requestLogger = require("./middleware/requestLogger");
 
@@ -38,39 +43,28 @@ const createApp = () => {
     }),
   );
   app.use(cors(corsOptions));
-  app.use(mongoSanitize());
 
   // Request processing
   app.use(compression());
   app.use(express.json({ limit: env.BODY.LIMIT }));
   app.use(express.urlencoded({ extended: false, limit: env.BODY.LIMIT }));
   app.use(cookieParser());
+  app.use(mongoSanitize());
 
   // Logging
   app.use(requestLogger);
 
   // Static files
-  app.use("/public", express.static(path.join(__dirname, "public")));
   app.use("/public/embed", (req, res, next) => {
     res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
     next();
   });
 
-  // Common middleware
-  app.use(pagination);
-
-  // Health check
-  app.get("/", (req, res) => {
-    res.status(200).json({
-      success: true,
-      data: {
-        name: env.app.name,
-        api: "/api/v1",
-      },
-    });
-  });
+  app.use("/public", express.static(path.join(__dirname, "public")));
+  app.get("/", healthCheck);
 
   // API routes
+  app.use("/api/v1", pagination);
   app.use("/api/v1", routes);
 
   // 404 handler

@@ -7,6 +7,7 @@ exports.MODELS = Object.freeze({
   INVITATION: "Invitation",
   MEMBERSHIP: "Membership",
   MESSAGE: "Message",
+  NOTIFICATION: "Notification",
   PICKLIST: "Picklist",
   ROLE: "Role",
   TAG: "Tag",
@@ -201,6 +202,9 @@ exports.MESSAGE = Object.freeze({
     },
     message: {
       notFound: "Message not found",
+    },
+    notification: {
+      notFound: "Notification not found",
     },
     otp: {
       alreadyExists: "Otp already exists",

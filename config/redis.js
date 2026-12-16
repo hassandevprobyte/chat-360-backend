@@ -30,7 +30,7 @@ exports.isRedisDisabled = () => {
 
 exports.checkConnection = async (connectionName = "default") => {
   try {
-    return (await exports.getRedis(connectionName).ping()) === "PONG";
+    return exports.getRedis(connectionName).ping() === "PONG";
   } catch (error) {
     console.log("Redis connection is unavailable".bgRed.white);
     return false;
@@ -66,7 +66,6 @@ exports.getKey = async ({ connectionName = "default", key }) => {
 exports.getTtl = async ({ connectionName = "default", key }) => {
   return exports.getRedis(connectionName).ttl(key);
 };
-
 
 exports.setKey = async ({ connectionName = "default", key, value, expiresIn }) => {
   const transformedValue = JSON.stringify(value);
