@@ -80,14 +80,14 @@ exports.createVisitor = async (payload, req) => {
     device: parser.getDevice() || "Unknown",
   };
 
-  if (validatedPayload.page) {
-    set.currentPage = safePageUrl(page);
+  if (validatedPayload.currentPage) {
+    set.currentPage = safePageUrl(validatedPayload.currentPage);
   }
   if (validatedPayload.referrer) {
-    set.referrer = safePageUrl(referrer);
+    set.referrer = safePageUrl(validatedPayload.referrer);
   }
   if (validatedPayload.language) {
-    set.language = cleanText(language, { maxLength: 16 });
+    set.language = cleanText(validatedPayload.language, { maxLength: 16 });
   }
 
   const visitor = await visitorRepository.upsertVisitor(

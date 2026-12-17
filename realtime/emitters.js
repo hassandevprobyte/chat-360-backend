@@ -56,17 +56,17 @@ exports.subscribeBridge = async () => {
 };
 
 exports.toWorkspace = (workspaceId, event, payload) => {
-  emitToRoom(SOCKET_ROOMS.workspace(workspaceId), event, payload);
+  exports.emitToRoom(SOCKET_ROOMS.workspace(workspaceId), event, payload);
 };
 
 exports.toConversation = (conversationId, event, payload) => {
-  emitToRoom(SOCKET_ROOMS.conversation(conversationId), event, payload);
+  exports.emitToRoom(SOCKET_ROOMS.conversation(conversationId), event, payload);
 };
 
 exports.toVisitor = (visitorId, event, payload) => {
-  emitToRoom(SOCKET_ROOMS.visitor(visitorId), event, payload);
+  exports.emitToRoom(SOCKET_ROOMS.visitor(visitorId), event, payload);
 };
 
 exports.toUser = (userId, event, payload) => {
-  emitToRoom(SOCKET_ROOMS.user(userId), event, payload);
+  exports.emitToRoom(SOCKET_ROOMS.user(userId), event, payload);
 };

@@ -5,16 +5,18 @@
   const SCRIPT_ATTRIBUTE = "data-widget";
   const CONTAINER_ATTRIBUTE = "data-chat360-widget";
 
-  const API_ORIGIN = "https://rv10n5m4-8006.inc1.devtunnels.ms";
-  const WIDGET_ORIGIN = "https://2w5fh366-4176.inc1.devtunnels.ms";
+  const API_URL = "https://rv10n5m4-8006.inc1.devtunnels.ms/api/v1";
+  const WIDGET_URL = "https://2w5fh366-4176.inc1.devtunnels.ms";
 
-  const BOOTSTRAP_ENDPOINT = "/api/v1/public/widgets";
+  const WIDGET_INITIALIZATION_ENDPOINT = "/public/widgets";
+  const VISITOR_INITIALIZATION_ENDPOINT = "/public/widgets";
   const IFRAME_PATH = "/embed";
 
   const DEFAULT_SIZE = { width: 80, height: 80 };
   const OPEN_SIZE = { width: 420, height: 650 };
-
   const MAX_SIZE = { width: 600, height: 900 };
+
+  const INITIALIZATION_TIMEOUT = 15000;
 
   // Identify installation script
   const script = document.currentScript;
@@ -31,6 +33,7 @@
     return;
   }
 
+  // Prevent duplicate initialization
   if (script.dataset.initialized === "true") return;
 
   const existingWidget = Array.from(document.querySelectorAll(`[${CONTAINER_ATTRIBUTE}]`)).some((element) => element.getAttribute(CONTAINER_ATTRIBUTE) === publicKey);
@@ -39,23 +42,36 @@
 
   script.dataset.initialized = "true";
 
-  // Customer website origin
+  // Customer website context
   const websiteOrigin = window.location.origin;
 
   // Internal state
   let container = null;
   let iframe = null;
-  let embedToken = null;
+
+  let widgetConfig = null;
+
+  let anonymousId = null;
+  let visitorToken = null;
+  let visitor = null;
+  let activeConversation = null;
+
   let initialized = false;
   let destroyed = false;
+
+  let initializationTimer = null;
 
   // Helpers
   const logError = (message, error) => {
     console.error(`[Chat360] ${message}`, error || "");
   };
 
+  const getResponseData = (result) => {
+    return result?.data ?? result;
+  };
+
   const sendToIframe = (type, payload = {}) => {
-    if (!iframe?.contentWindow || destroyed) return;
+    if (!iframe?.contentWindow || destroyed) return false;
 
     iframe.contentWindow.postMessage(
       {
@@ -63,12 +79,14 @@
         type,
         payload,
       },
-      WIDGET_ORIGIN,
+      WIDGET_URL,
     );
+
+    return true;
   };
 
   const setIframeSize = (width, height) => {
-    if (!iframe) return;
+    if (!iframe || destroyed) return;
 
     width = Number(width);
     height = Number(height);
@@ -85,35 +103,108 @@
     iframe.style.height = `${finalHeight}px`;
   };
 
-  // 1. Bootstrap API
-  const bootstrap = async () => {
-    const url = `${API_ORIGIN}${BOOTSTRAP_ENDPOINT}/` + `${encodeURIComponent(publicKey)}`;
+  // Retrieve previously issued anonymous ID
+  const getAnonymousId = () => {
+    try {
+      return localStorage.getItem(`chat360_visitor_${publicKey}`);
+    } catch (error) {
+      logError("Unable to retrieve visitor ID.", error);
+      return null;
+    }
+  };
 
-    const response = await fetch(url, {
-      method: "GET",
+  // Persist anonymous ID returned by backend
+  const setAnonymousId = (value) => {
+    if (typeof value !== "string" || !value.trim()) return;
+
+    try {
+      localStorage.setItem(`chat360_visitor_${publicKey}`, value);
+      anonymousId = value;
+    } catch (error) {
+      logError("Unable to save visitor ID.", error);
+    }
+  };
+
+  // API request helper
+  const apiRequest = async (endpoint, options = {}) => {
+    const response = await fetch(`${API_URL}${endpoint}`, {
+      ...options,
       mode: "cors",
       credentials: "omit",
       headers: {
         Accept: "application/json",
+        ...options.headers,
       },
     });
 
     const result = await response.json().catch(() => null);
 
     if (!response.ok) {
-      throw new Error(result?.message || "Widget bootstrap failed.");
+      throw new Error(result?.message || "Unable to communicate with Chat360.");
     }
 
-    const token = result?.data?.embedToken;
-
-    if (!token) {
-      throw new Error("Embed token is missing.");
-    }
-
-    return token;
+    return getResponseData(result);
   };
 
-  // 2. Create iframe
+  // 1. Fetch widget configuration
+  const initializeWidget = async () => {
+    const endpoint = `${WIDGET_INITIALIZATION_ENDPOINT}/${encodeURIComponent(publicKey)}`;
+
+    const config = await apiRequest(endpoint, {
+      method: "GET",
+    });
+
+    if (!config || typeof config !== "object") {
+      throw new Error("Widget configuration is missing.");
+    }
+
+    if (config.isActive === false) {
+      throw new Error("This widget is inactive.");
+    }
+
+    return config;
+  };
+
+  // 2. Initialize visitor
+  const initializeVisitor = async () => {
+    const payload = {
+      currentPage: window.location.href,
+      referrer: document.referrer,
+      language: navigator.language || null,
+    };
+
+    // Send only a previously issued ID
+    if (anonymousId) {
+      payload.anonymousId = anonymousId;
+    }
+
+    const endpoint = `${VISITOR_INITIALIZATION_ENDPOINT}/${encodeURIComponent(publicKey)}`;
+
+    const result = await apiRequest(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!result || typeof result !== "object") {
+      throw new Error("Visitor initialization failed.");
+    }
+
+    if (!result.visitorToken || !result.visitor) {
+      throw new Error("Visitor authentication data is missing.");
+    }
+
+    visitor = result.visitor;
+    activeConversation = result.activeConversation;
+    visitorToken = result.visitorToken;
+
+    // Persist the ID issued by the backend
+    setAnonymousId(visitor.anonymousId);
+  };
+
+  // 3. Create iframe
   const createIframe = () => {
     container = document.createElement("div");
 
@@ -131,7 +222,7 @@
 
     iframe = document.createElement("iframe");
 
-    iframe.src = `${WIDGET_ORIGIN}${IFRAME_PATH}/` + encodeURIComponent(publicKey);
+    iframe.src = `${WIDGET_URL}${IFRAME_PATH}/${encodeURIComponent(publicKey)}`;
 
     iframe.title = "Chat360 Support Widget";
     iframe.allow = "clipboard-write";
@@ -155,9 +246,9 @@
     (document.body || document.documentElement).appendChild(container);
   };
 
-  // 3. Handle iframe messages
+  // 4. Handle iframe messages
   const handleMessage = (event) => {
-    if (event.origin !== WIDGET_ORIGIN) return;
+    if (event.origin !== WIDGET_URL) return;
 
     if (event.source !== iframe?.contentWindow) return;
 
@@ -169,13 +260,19 @@
 
     switch (message.type) {
       case "WIDGET_READY": {
-        if (initialized) return;
+        if (initialized || !widgetConfig || !visitorToken) return;
 
         initialized = true;
 
-        // Pass token securely to the React application.
+        clearTimeout(initializationTimer);
+
         sendToIframe("WIDGET_INIT", {
-          embedToken,
+          publicKey,
+          websiteOrigin,
+          config: widgetConfig,
+          visitor,
+          activeConversation,
+          visitorToken,
         });
 
         break;
@@ -203,7 +300,6 @@
         break;
       }
 
-      // Optional requests from the iframe to its parent.
       case "WIDGET_REQUEST_OPEN": {
         setIframeSize(OPEN_SIZE.width, OPEN_SIZE.height);
 
@@ -216,50 +312,87 @@
         break;
       }
 
+      case "WIDGET_ERROR": {
+        logError("React widget reported an error.", message.payload);
+
+        break;
+      }
+
       default:
         break;
     }
   };
 
-  // 4. Cleanup
+  // 5. Cleanup
   const destroy = () => {
     if (destroyed) return;
 
     destroyed = true;
 
+    clearTimeout(initializationTimer);
+
     window.removeEventListener("message", handleMessage);
 
     container?.remove();
 
+    container = null;
+    iframe = null;
+
+    widgetConfig = null;
+    visitorToken = null;
+    visitor = null;
+    activeConversation = null;
+
     script.dataset.initialized = "false";
+
+    delete script.__chat360Destroy;
   };
 
-  // 5. Initialize
+  // 6. Initialize widget
   const initialize = async () => {
     try {
-      // Get permission from backend.
-      embedToken = await bootstrap();
+      if (destroyed) return;
+
+      window.addEventListener("message", handleMessage);
+
+      // Retrieve returning visitor ID
+      anonymousId = getAnonymousId();
+
+      // Fetch configuration
+      widgetConfig = await initializeWidget();
 
       if (destroyed) return;
 
-      // Register listener before creating iframe.
-      window.addEventListener("message", handleMessage);
+      // Initialize visitor and obtain authentication token
+      await initializeVisitor();
 
-      // Create and append iframe.
+      if (destroyed) return;
+
+      // Create iframe only after initialization succeeds
       createIframe();
+
+      // Wait for React application to become ready
+      initializationTimer = setTimeout(() => {
+        if (!initialized) {
+          logError("Widget initialization timed out.");
+          destroy();
+        }
+      }, INITIALIZATION_TIMEOUT);
     } catch (error) {
       logError("Unable to initialize widget.", error);
       destroy();
     }
   };
 
-  // Start after document body is available.
+  // 7. Start after document body is available
   if (document.body) {
     initialize();
   } else {
-    document.addEventListener("DOMContentLoaded", initialize, { once: true });
+    document.addEventListener("DOMContentLoaded", initialize, {
+      once: true,
+    });
   }
 
-  // Expose cleanup on this script element.
+  // 8. Expose cleanup
   script.__chat360Destroy = destroy;
 })();

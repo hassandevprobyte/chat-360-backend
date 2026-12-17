@@ -22,10 +22,12 @@ exports.getWidgetConfig = asyncHandler(async (req, res) => {
 // @access  public
 exports.createVisitor = asyncHandler(async (req, res) => {
   const payload = {
+    publicKey: req.params.publicKey,
+    req,
     ...req.body,
   };
 
-  const data = await pulicService.createVisitor(req.params.publicKey, payload, req);
+  const data = await pulicService.createVisitor(payload);
 
   res.status(201).json(data);
 });

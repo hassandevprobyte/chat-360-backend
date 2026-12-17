@@ -38,27 +38,32 @@ const { TYPES, SOCKET_EVENTS, STATUSES } = require("../../common/constants");
 exports.getWidgetConfig = async (payload) => {
   const validatedPayload = joi.validate(payload, joiSchema.getWidgetConfig);
 
-  // const cachedWidget = await widgetCache.getWidgetCache(validatedPayload.publicKey);
-  // console.log("Cached Widget => ", cachedWidget);
+  const cachedWidget = await widgetCache.getWidgetCache(validatedPayload.publicKey);
 
   const { widget, website, workspace } = await widgetHelpers.resolveByPublicKey(validatedPayload.publicKey);
 
-  // if (!cachedWidget) {
-  //   const cachePayload = { widget, website, workspace };
+  if (!cachedWidget) {
+    const cachePayload = { widget, website, workspace };
 
-  //   await widgetCache.setWidgetCache(validatedPayload.publicKey, cachePayload);
-  // }
+    await widgetCache.setWidgetCache(validatedPayload.publicKey, cachePayload);
+  }
 
   await widgetHelpers.assertOriginAllowed(website, validatedPayload.req);
 
   const agentsOnline = await presence.countOnlineAgents(String(widget.workspace?._id)).catch(() => 0);
 
-  return widgetHelpers.transformPublicWidgetConfig(widget, { website, isOnline: agentsOnline > 0, agentsOnline });
+  const widgetPublicConfig = widgetHelpers.transformPublicWidgetConfig(widget, { website, isOnline: agentsOnline > 0, agentsOnline });
+
+  return {
+    success: true,
+    message: "[Chat360] Widget configuration fetched successfully",
+    data: widgetPublicConfig,
+  };
 };
 
 // Visitor
-exports.createVisitor = async (publicKey, payload, req) => {
-  const validatedPayload = joi.validate(payload, joiSchema.createVisitor);
+exports.createVisitor = async (payload) => {
+  const { publicKey, req, ...validatedPayload } = joi.validate(payload, joiSchema.createVisitor);
 
   const { widget, website, workspace } = await widgetHelpers.resolveByPublicKey(publicKey);
 
@@ -71,7 +76,7 @@ exports.createVisitor = async (publicKey, payload, req) => {
     widget: widget._id,
   };
 
-  const visitor = await visitorService.createVisitor(visitorPayload);
+  const visitor = await visitorService.createVisitor(visitorPayload, req);
 
   const visitorToken = visitorHelpers.signVisitorToken({
     visitorId: visitor._id,
@@ -84,9 +89,13 @@ exports.createVisitor = async (publicKey, payload, req) => {
   const conversation = await conversationRepository.getConversationByVisitorIdAndWorkspaceId(visitor._id, workspace._id);
 
   return {
-    visitorToken,
-    visitor: publicHelpers.transformVisitorPayload(visitor),
-    activeConversation: conversation ? await publicHelpers.transformConversationPayload(conversation) : null,
+    success: true,
+    message: "[Chat360] Visitor initialized successfully",
+    data: {
+      visitor: publicHelpers.transformVisitorPayload(visitor),
+      activeConversation: conversation ? await publicHelpers.transformConversationPayload(conversation) : null,
+      visitorToken,
+    },
   };
 };
 

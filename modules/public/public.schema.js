@@ -9,10 +9,12 @@ exports.getWidgetConfig = Joi.object({
 });
 
 exports.createVisitor = Joi.object({
-  workspace: Joi.objectId().required(),
-  website: Joi.objectId().required(),
+  publicKey: Joi.string().trim().length(128).hex().required(),
+  req: Joi.object().unknown(true).required(),
+  workspace: Joi.objectId(),
+  website: Joi.objectId(),
   widget: Joi.objectId(),
-  anonymousId: Joi.string().trim().required(),
+  anonymousId: Joi.string().trim(),
   title: Joi.string().trim().max(120),
   email: Joi.string().trim().lowercase().email().max(254),
   phone: Joi.string().trim().max(40),
