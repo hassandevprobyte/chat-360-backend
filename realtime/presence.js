@@ -10,25 +10,23 @@ const membersKey = (workspaceId) => redis.redisKey("presence", "members", String
 const socketsKey = (workspaceId, userId) => redis.redisKey("presence", "sockets", String(workspaceId), String(userId));
 
 const setStatus = async (workspaceId, userId, status = STATUSES.PRESENCE.ONLINE) => {
-  const redis = redis.getRedis();
-  const payload = JSON.stringify({ status, updatedAt: new Date().toISOString() });
+  const value = { status, updatedAt: new Date().toISOString() };
   await Promise.all([
-    redis.set(statusKey(workspaceId, userId), payload, "EX", env.presence.ttl),
-    redis.sadd(membersKey(workspaceId), String(userId)),
-    redis.expire(membersKey(workspaceId), 86400),
+    redis.setKey({ key: statusKey(workspaceId, userId), value, expiresIn: env.TTL.PRESENCE }),
+    redis.getRedis().sadd(membersKey(workspaceId), String(userId)),
+    redis.getRedis().expire(membersKey(workspaceId), 86400),
   ]);
   return status;
 };
 
 const heartbeat = async (workspaceId, userId) => {
-  const redis = redis.getRedis();
-  const current = await redis.get(statusKey(workspaceId, userId));
+  const current = await redis.getKey({ key: statusKey(workspaceId, userId) });
   const status = current ? JSON.parse(current).status : STATUSES.PRESENCE.ONLINE;
   return setStatus(workspaceId, userId, status);
 };
 
 const getStatus = async (workspaceId, userId) => {
-  const raw = await redis.getRedis().get(statusKey(workspaceId, userId));
+  const raw = await redis.getKey({ key: statusKey(workspaceId, userId) });
   if (!raw) return { status: STATUSES.PRESENCE.OFFLINE, updatedAt: null };
   try {
     return JSON.parse(raw);
@@ -72,31 +70,34 @@ const countOnlineAgents = async (workspaceId) => {
 };
 
 const registerSocket = async (workspaceId, userId, socketId) => {
-  const redis = redis.getRedis();
-  await redis.sadd(socketsKey(workspaceId, userId), socketId);
-  await redis.expire(socketsKey(workspaceId, userId), 86400);
-  return redis.scard(socketsKey(workspaceId, userId));
+  await redis.getRedis().sadd(socketsKey(workspaceId, userId), socketId);
+  await redis.getRedis().expire(socketsKey(workspaceId, userId), 86400);
+  return redis.getRedis().scard(socketsKey(workspaceId, userId));
 };
 
 const unregisterSocket = async (workspaceId, userId, socketId) => {
-  const redis = redis.getRedis();
-  await redis.srem(socketsKey(workspaceId, userId), socketId);
-  return redis.scard(socketsKey(workspaceId, userId));
+  await redis.getRedis().srem(socketsKey(workspaceId, userId), socketId);
+  return redis.getRedis().scard(socketsKey(workspaceId, userId));
 };
 
 const clearStatus = async (workspaceId, userId) => {
-  const redis = redis.getRedis();
-  await Promise.all([redis.del(statusKey(workspaceId, userId)), redis.srem(membersKey(workspaceId), String(userId)), redis.del(socketsKey(workspaceId, userId))]);
+  await Promise.all([
+    redis.deleteKey({ key: statusKey(workspaceId, userId) }),
+    redis.getRedis().srem(membersKey(workspaceId), String(userId)),
+    redis.deleteKey({ Key: socketsKey(workspaceId, userId) }),
+  ]);
 };
 
-const visitorKey = (workspaceId, visitorId) => redis.redisKey("presence", "visitor", String(workspaceId), String(visitorId));
+const visitorKey = (workspaceId, visitorId) => {
+  return redis.redisKey("presence", "visitor", String(workspaceId), String(visitorId));
+};
 
 const setVisitorOnline = async (workspaceId, visitorId, ttl = env.TTL.PRESENCE) => {
-  await redis.getRedis().set(visitorKey(workspaceId, visitorId), "1", "EX", ttl);
+  await redis.setKey({ key: visitorKey(workspaceId, visitorId), value: "1", expiresIn: ttl });
 };
 
 const setVisitorOffline = async (workspaceId, visitorId) => {
-  await redis.getRedis().del(visitorKey(workspaceId, visitorId));
+  await redis.deleteKey({ key: visitorKey(workspaceId, visitorId) });
 };
 
 const isVisitorOnline = async (workspaceId, visitorId) => {

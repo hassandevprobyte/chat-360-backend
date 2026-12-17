@@ -1,5 +1,5 @@
 (() => {
-  "use strict";
+  ("use strict");
 
   // Configuration
   const SCRIPT_ATTRIBUTE = "data-widget";
@@ -10,6 +10,8 @@
 
   const WIDGET_INITIALIZATION_ENDPOINT = "/public/widgets";
   const VISITOR_INITIALIZATION_ENDPOINT = "/public/widgets";
+  const TRACKING_VISITOR_ENDPOINT = "/public/visitors/track";
+  const OFFLINE_VISITOR_ENDPOINT = "/public/visitors/offline";
   const IFRAME_PATH = "/embed";
 
   const DEFAULT_SIZE = { width: 80, height: 80 };
@@ -60,6 +62,7 @@
   let destroyed = false;
 
   let initializationTimer = null;
+  let removePageTracking = null;
 
   // Helpers
   const logError = (message, error) => {
@@ -103,6 +106,16 @@
     iframe.style.height = `${finalHeight}px`;
   };
 
+  const handlePageHide = () => {
+    offlineVisitor();
+  };
+
+  const handlePageShow = (event) => {
+    if (event.persisted) {
+      trackVisitor(window.location.href);
+    }
+  };
+
   // Retrieve previously issued anonymous ID
   const getAnonymousId = () => {
     try {
@@ -134,6 +147,7 @@
       headers: {
         Accept: "application/json",
         ...options.headers,
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
       },
     });
 
@@ -168,9 +182,9 @@
   // 2. Initialize visitor
   const initializeVisitor = async () => {
     const payload = {
-      currentPage: window.location.href,
-      referrer: document.referrer,
-      language: navigator.language || null,
+      currentPage: window.location.href || undefined,
+      referrer: document.referrer || undefined,
+      language: navigator.language || undefined,
     };
 
     // Send only a previously issued ID
@@ -204,9 +218,99 @@
     setAnonymousId(visitor.anonymousId);
   };
 
+  // Track visitor activity and current page
+  const trackVisitor = async (page = window.location.href) => {
+    if (destroyed) {
+      return;
+    }
+
+    if (!visitorToken) {
+      throw new Error("Visitor authentication data is missing.");
+    }
+
+    try {
+      await apiRequest(TRACKING_VISITOR_ENDPOINT, {
+        method: "PATCH",
+        body: JSON.stringify({
+          currentPage: page,
+        }),
+        headers: {
+          "x-visitor-token": `${visitorToken}`,
+        },
+      });
+    } catch (error) {
+      logError("Unable to track visitor.", error);
+    }
+  };
+
+  // Mark visitor offline when leaving the website
+  const offlineVisitor = () => {
+    if (!visitorToken) return;
+
+    fetch(`${API_URL}${OFFLINE_VISITOR_ENDPOINT}`, {
+      method: "PATCH",
+      mode: "cors",
+      credentials: "omit",
+      keepalive: true,
+      body: JSON.stringify({}),
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        "x-visitor-token": `${visitorToken}`,
+      },
+    }).catch((error) => {
+      logError("Unable to mark visitor offline.", error);
+    });
+  };
+
+  // Installing page tracking
+  const installPageTracking = () => {
+    let previousPage = window.location.href;
+
+    const checkPageChange = () => {
+      const currentPage = window.location.href;
+
+      if (currentPage === previousPage) return;
+
+      previousPage = currentPage;
+
+      trackVisitor(currentPage);
+    };
+
+    const originalPushState = history.pushState;
+    const originalReplaceState = history.replaceState;
+
+    history.pushState = function (...args) {
+      const result = originalPushState.apply(this, args);
+
+      checkPageChange();
+
+      return result;
+    };
+
+    history.replaceState = function (...args) {
+      const result = originalReplaceState.apply(this, args);
+
+      checkPageChange();
+
+      return result;
+    };
+
+    window.addEventListener("popstate", checkPageChange);
+
+    return () => {
+      history.pushState = originalPushState;
+      history.replaceState = originalReplaceState;
+
+      window.removeEventListener("popstate", checkPageChange);
+    };
+  };
+
   // 3. Create iframe
   const createIframe = () => {
     container = document.createElement("div");
+
+    container.setAttribute("id", "chat360");
 
     container.setAttribute(CONTAINER_ATTRIBUTE, publicKey);
 
@@ -331,6 +435,10 @@
 
     clearTimeout(initializationTimer);
 
+    window.removeEventListener("pagehide", handlePageHide);
+
+    removePageTracking?.();
+
     window.removeEventListener("message", handleMessage);
 
     container?.remove();
@@ -367,6 +475,11 @@
       await initializeVisitor();
 
       if (destroyed) return;
+
+      window.addEventListener("pagehide", handlePageHide);
+      window.addEventListener("pageshow", handlePageShow);
+
+      removePageTracking = installPageTracking();
 
       // Create iframe only after initialization succeeds
       createIframe();

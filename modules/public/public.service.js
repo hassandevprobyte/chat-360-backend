@@ -71,22 +71,22 @@ exports.createVisitor = async (payload) => {
 
   const visitorPayload = {
     ...validatedPayload,
-    workspace: workspace._id,
-    website: website._id,
-    widget: widget._id,
+    workspace: workspace?._id,
+    website: website?._id,
+    widget: widget?._id,
   };
 
   const visitor = await visitorService.createVisitor(visitorPayload, req);
 
   const visitorToken = visitorHelpers.signVisitorToken({
-    visitorId: visitor._id,
-    workspaceId: workspace._id,
-    websiteId: website._id,
-    widgetId: widget._id,
-    anonymousId: visitor.anonymousId,
+    visitorId: visitor?._id,
+    workspaceId: workspace?._id,
+    websiteId: website?._id,
+    widgetId: widget?._id,
+    anonymousId: visitor?.anonymousId,
   });
 
-  const conversation = await conversationRepository.getConversationByVisitorIdAndWorkspaceId(visitor._id, workspace._id);
+  const conversation = await conversationRepository.getConversationByVisitorIdAndWorkspaceId(visitor?._id, workspace?._id);
 
   return {
     success: true,
@@ -172,7 +172,7 @@ exports.trackVisitor = async (payload) => {
 };
 
 exports.offlineVisitor = async (payload) => {
-  const validatedPayload = joi.validate(payload, joiSchema.trackVisitor);
+  const validatedPayload = joi.validate(payload, joiSchema.offlineVisitor);
 
   const [workspace, website, widget, visitor] = await Promise.all([
     workspaceValidation.throwErrorIfWorkspaceDoesNotExist(validatedPayload.workspace),
@@ -183,7 +183,7 @@ exports.offlineVisitor = async (payload) => {
 
   await presence.setVisitorOffline(String(workspace?._id), String(visitor?._id)).catch(() => {});
 
-  await visitorRepository.updateVisitorById(String(visitor?._id), { isOnline: false });
+  await visitorRepository.updateVisitorById(String(visitor?._id), { isOnline: false, lastSeenAt: new Date() });
 
   emitters.toWorkspace(String(workspace?._id), SOCKET_EVENTS.VISITOR_OFFLINE, { visitorId: String(visitor?._id) });
 };
@@ -307,7 +307,7 @@ exports.readConversation = async (payload) => {
 };
 
 exports.closeConversation = async (payload) => {
-  const validatedPayload = joi.validate(payload, joiSchema.readConversation);
+  const validatedPayload = joi.validate(payload, joiSchema.closeConversation);
 
   const [workspace, website, widget, visitor, conversation] = await Promise.all([
     workspaceValidation.throwErrorIfWorkspaceDoesNotExist(validatedPayload.workspace),
