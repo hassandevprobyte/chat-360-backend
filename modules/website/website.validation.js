@@ -25,13 +25,9 @@ exports.throwErrorIfWebsiteDomainExists = async (workspaceId, domain) => {
 };
 
 exports.throwErrorIfAllowedDomainDoesNotExist = async (websiteId, domain) => {
-  console.log(websiteId, domain);
   const website = await websiteRepository.getWebsiteById(websiteId);
 
-  console.log(website?.allowedDomains);
-
   const isAllowed = website?.allowedDomains?.some((allowedDomain) => allowedDomain === domain);
-  console.log(isAllowed);
 
   if (!isAllowed) {
     throw Boom.forbidden(message.error.website.allowedDomainNotFound);

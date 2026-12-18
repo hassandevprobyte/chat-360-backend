@@ -3,11 +3,18 @@ const asyncHandler = require("express-async-handler");
 // Services
 const notificationService = require("./notification.service");
 
+// Scopes
+const notificationScope = require("./notification.scope");
+
 // @desc    Get all notifications
 // @route   GET /api/v1/notifications/all
 // @access  Private
 exports.getAllNotifications = asyncHandler(async (req, res) => {
-  const data = await notificationService.getAllNotifications(req.filters);
+  const queryScope = notificationScope.scope(req.context?.user);
+
+  const filters = { ...req.filters, ...queryScope };
+
+  const data = await notificationService.getAllNotifications(filters);
 
   res.status(200).json(data);
 });
@@ -16,8 +23,12 @@ exports.getAllNotifications = asyncHandler(async (req, res) => {
 // @route   GET /api/v1/notifications
 // @access  Private
 exports.getNotificationsWithPagination = asyncHandler(async (req, res) => {
+  const queryScope = notificationScope.scope(req.context?.user);
+
+  const filters = { ...req.filters, ...queryScope };
+
   const payload = {
-    filters: req.filters,
+    filters,
     page: req.pagination.page,
     pageSize: req.pagination.pageSize,
     sort: req.pagination.sort,
@@ -69,6 +80,8 @@ exports.createNotification = asyncHandler(async (req, res) => {
 // @route   PATCH /api/v1/notifications/:id
 // @access  Private
 exports.readNotification = asyncHandler(async (req, res) => {
+  await notificationScope.authorizeByScope(req.context?.user, req.params.id);
+
   const payload = {
     id: req.params.id,
     user: req.context?.user?._id,
