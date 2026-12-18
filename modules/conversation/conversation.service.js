@@ -22,7 +22,6 @@ const conversationHelpers = require("./conversation.helper");
 // Commons
 const { STATUSES } = require("../../common/constants");
 const sanitize = require("../../common/utils/sanitize");
-const { idEquals } = require("../../common/utils/objectId");
 
 exports.getAllConversations = async (filters) => {
   return conversationRepository.getAllConversations(filters);
@@ -233,38 +232,6 @@ exports.updateConversation = async (payload) => {
   }
 
   return conversation;
-};
-
-exports.unassignConversation = async (payload) => {
-  const validatedPayload = joi.validate(payload, joiSchema.createConversation);
-
-  await workspaceValidation.throwErrorIfWorkspaceDoesNotExist(validatedPayload.workspace);
-  await membershipValidation.throwErrorIfMembershipUserDoesNotExistInContextOfWorkspace(validatedPayload.user, validatedPayload.workspace);
-  const conversation = await conversationValidation.throwErrorIfConversationDoesNotExistInContextOfWorkspace(validatedPayload.id, validatedPayload.workspace);
-
-  conversationValidation.throwErrorIfConversationIsUnassigned(conversation);
-
-  const updatePayload = {
-    assignedTo: null,
-    assignedAt: null,
-  };
-  const updatedConversation = await conversationRepository.updateConversationById(validatedPayload.id, updatePayload);
-
-  emitters.toWorkspace(validatedPayload.workspace, SOCKET_EVENTS.CONVERSATION_UPDATED, {
-    conversationId: String(validatedPayload.id),
-    conversation: updatedConversation,
-    unassigned: true,
-  });
-
-  await conversationHelpers.announceUnassignedConversation({
-    workspace: updatedConversation?.workspace,
-    conversation: updatedConversation,
-    website: updatedConversation.website,
-    visitor: updatedConversation.visitor,
-    preview: null,
-  });
-
-  return updatedConversation;
 };
 
 exports.deleteConversation = async (payload) => {

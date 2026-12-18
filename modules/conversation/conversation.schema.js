@@ -13,7 +13,7 @@ exports.baseSchema = Joi.object({
   website: Joi.objectId(),
   widget: Joi.objectId(),
   visitor: Joi.objectId(),
-  assignedTo: Joi.objectId(),
+  assignedTo: Joi.objectId().allow(null),
   assignedBy: Joi.objectId(),
   status: Joi.string().valid(...Object.values(STATUSES.CONVERSATION)),
   priority: Joi.string().valid(...Object.values(CONVERSATION_PRIORITY)),
