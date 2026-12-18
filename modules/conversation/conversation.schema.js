@@ -19,6 +19,7 @@ exports.baseSchema = Joi.object({
     then: Joi.required(),
     otherwise: Joi.forbidden(),
   }),
+  assignedBy: Joi.objectId(),
   status: Joi.string().valid(...Object.values(STATUSES.CONVERSATION)),
   priority: Joi.string().valid(...Object.values(CONVERSATION_PRIORITY)),
   subject: Joi.string().trim().lowercase().max(255),
@@ -35,7 +36,7 @@ exports.baseSchema = Joi.object({
   agentUnreadCount: Joi.number().integer().min(0),
   visitorLastReadAt: Joi.date(),
   agentLastReadAt: Joi.date(),
-  startedPage: Joi.string().uri(),
+  startedPage: Joi.string().uri().allow(""),
   metadata: Joi.object().unknown(true).default({}),
 });
 

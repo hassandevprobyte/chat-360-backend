@@ -88,6 +88,7 @@ exports.updateConversation = asyncHandler(async (req, res) => {
     id: req.params.id,
     workspace: req.context?.workspace?._id,
     assignedTo: req.body.assignedTo,
+    assignedBy: req.context?.user?._id,
     status: req.body.status,
     priority: req.body.priority,
     subject: req.body.subject,

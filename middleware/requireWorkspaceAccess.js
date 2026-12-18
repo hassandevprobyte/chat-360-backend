@@ -17,7 +17,7 @@ const requireWorkspaceAccess = asyncHandler(async (req, res, next) => {
   if (user.role === PLATFORM_ROLES.SUPER_ADMIN) {
     req.context.access = {
       role: PLATFORM_ROLES.SUPER_ADMIN,
-      permissions: PERMISSIONS.SUPER_ADMIN,
+      permissions: PERMISSIONS[user.role],
     };
 
     return next();
@@ -25,7 +25,7 @@ const requireWorkspaceAccess = asyncHandler(async (req, res, next) => {
 
   const membership = await membershipReposotory.getMembershipByuserIdAndWorkspaceId(String(user?._id), String(workspace?._id));
   if (membership) {
-    const permissions = PERMISSIONS[membership?.role?.toUpperCase()];
+    const permissions = PERMISSIONS[membership?.role];
 
     if (!permissions) {
       throw Boom.forbidden(MESSAGE.error.auth.forbidden);

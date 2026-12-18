@@ -8,6 +8,9 @@ const visitorValidation = require("../modules/visitor/visitor.validation");
 const widgetHelpers = require("../modules/widget/widget.helper");
 const visitorHelpers = require("../modules/visitor/visitor.helper");
 
+// Environment Variables
+const env = require("../config/env");
+
 // Commons
 const { MESSAGE } = require("../common/constants");
 

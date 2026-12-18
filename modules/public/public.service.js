@@ -2,6 +2,7 @@ const lodash = require("lodash");
 
 // Services
 const visitorService = require("../visitor/visitor.service");
+const conversationService = require("../conversation/conversation.service");
 const messageService = require("../message/message.service");
 
 // Caches
@@ -25,10 +26,15 @@ const conversationValidation = require("../conversation/conversation.validation"
 const presence = require("../../realtime/presence");
 const emitters = require("../../realtime/emitters");
 
+// Environment Variables
+const env = require("../../config/env");
+
 // Helpers
 const publicHelpers = require("./public.helper");
 const widgetHelpers = require("../widget/widget.helper");
+const messageHelpers = require("../message/message.helper");
 const visitorHelpers = require("../visitor/visitor.helper");
+const conversationHelpers = require("../conversation/conversation.helper");
 
 // Commons
 const sanitize = require("../../common/utils/sanitize");
@@ -48,7 +54,7 @@ exports.getWidgetConfig = async (payload) => {
     await widgetCache.setWidgetCache(validatedPayload.publicKey, cachePayload);
   }
 
-  await widgetHelpers.assertOriginAllowed(website, validatedPayload.req);
+    await widgetHelpers.assertOriginAllowed(website, validatedPayload.req);
 
   const agentsOnline = await presence.countOnlineAgents(String(widget.workspace?._id)).catch(() => 0);
 
@@ -56,47 +62,52 @@ exports.getWidgetConfig = async (payload) => {
 
   return {
     success: true,
-    message: "[Chat360] Widget configuration fetched successfully",
+    message: `[${env.APP_NAME}] Widget configuration fetched successfully`,
     data: widgetPublicConfig,
   };
 };
 
 // Visitor
 exports.createVisitor = async (payload) => {
-  const { publicKey, req, ...validatedPayload } = joi.validate(payload, joiSchema.createVisitor);
+  try {
+    const { publicKey, req, ...validatedPayload } = joi.validate(payload, joiSchema.createVisitor);
 
-  const { widget, website, workspace } = await widgetHelpers.resolveByPublicKey(publicKey);
+    const { widget, website, workspace } = await widgetHelpers.resolveByPublicKey(publicKey);
 
-  widgetHelpers.assertOriginAllowed(website, req);
+    widgetHelpers.assertOriginAllowed(website, req);
 
-  const visitorPayload = {
-    ...validatedPayload,
-    workspace: workspace?._id,
-    website: website?._id,
-    widget: widget?._id,
-  };
+    const visitorPayload = {
+      ...validatedPayload,
+      workspace: workspace?._id,
+      website: website?._id,
+      widget: widget?._id,
+    };
 
-  const visitor = await visitorService.createVisitor(visitorPayload, req);
+    const visitor = await visitorService.createVisitor(visitorPayload, req);
 
-  const visitorToken = visitorHelpers.signVisitorToken({
-    visitorId: visitor?._id,
-    workspaceId: workspace?._id,
-    websiteId: website?._id,
-    widgetId: widget?._id,
-    anonymousId: visitor?.anonymousId,
-  });
+    const visitorToken = visitorHelpers.signVisitorToken({
+      visitorId: visitor?._id,
+      workspaceId: workspace?._id,
+      websiteId: website?._id,
+      widgetId: widget?._id,
+      anonymousId: visitor?.anonymousId,
+    });
 
-  const conversation = await conversationRepository.getConversationByVisitorIdAndWorkspaceId(visitor?._id, workspace?._id);
+    const conversation = await conversationRepository.getConversationByVisitorIdAndWorkspaceId(visitor?._id, workspace?._id);
 
-  return {
-    success: true,
-    message: "[Chat360] Visitor initialized successfully",
-    data: {
-      visitor: publicHelpers.transformVisitorPayload(visitor),
-      activeConversation: conversation ? await publicHelpers.transformConversationPayload(conversation) : null,
-      visitorToken,
-    },
-  };
+    return {
+      success: true,
+      message: `[${env.APP_NAME}] Visitor initialized successfully`,
+      data: {
+        visitor: publicHelpers.transformVisitorPayload(visitor),
+        activeConversation: conversation ? await publicHelpers.transformConversationPayload(conversation) : null,
+        visitorToken,
+      },
+    };
+  } catch (error) {
+    console.log(error);
+    throw error;
+  }
 };
 
 exports.identifyVisitor = async (payload) => {
@@ -189,6 +200,63 @@ exports.offlineVisitor = async (payload) => {
 };
 
 // Conversation
+exports.startConversation = async (payload) => {
+  const validatedPayload = joi.validate(payload, joiSchema.startConversation);
+
+  const [workspace, website, widget, visitor] = await Promise.all([
+    workspaceValidation.throwErrorIfWorkspaceDoesNotExist(validatedPayload.workspace),
+    websiteValidation.throwErrorIfWebsiteDoesNotExistInContextOfWorkspace(validatedPayload.website, validatedPayload.workspace),
+    widgetValidation.throwErrorIfWidgetDoesNotExistInContextOfWorkspaceAndWebsite(validatedPayload.widget, validatedPayload.workspace, validatedPayload.website),
+    visitorValidation.throwErrorIfVisitorDoesNotExistInContext(validatedPayload.visitor, validatedPayload.workspace, validatedPayload.website, validatedPayload.widget),
+  ]);
+
+  const now = new Date();
+
+  const { conversation, created } = await conversationService.getOrCreateConversation({
+    workspace: workspace?._id,
+    website: website?._id,
+    widget: widget?._id,
+    visitor: visitor?._id,
+    subject: validatedPayload.subject,
+    startedPage: sanitize.safePageUrl(validatedPayload.startedPage),
+  });
+
+  const message = await messageService.createMessage({
+    workspace: workspace?._id,
+    conversation: conversation?._id,
+    senderType: TYPES.SENDER.VISITOR,
+    visitor: visitor?._id,
+    content: validatedPayload.content,
+    deliveredAt: now,
+  });
+
+  const updatedConversation = await conversationService.updateConversation({
+    id: conversation?._id,
+    workspace: workspace?._id,
+    lastMessage: message?._id,
+    lastMessageAt: now,
+    messageCount: conversation?.messageCount + 1,
+    agentUnreadCount: conversation?.agentUnreadCount + 1,
+  });
+
+  if (created) {
+    await conversationHelpers.announceUnassignedConversation({
+      conversation: updatedConversation,
+      preview: messageHelpers.buildPreview(message),
+    });
+  }
+
+  return {
+    success: true,
+    message: `[${env.APP_NAME}] Conversation started successfully`,
+    data: {
+      conversation: updatedConversation,
+      message,
+      created,
+    },
+  };
+};
+
 exports.getConversation = async (payload) => {
   const validatedPayload = joi.validate(payload, joiSchema.getConversation);
 
@@ -207,7 +275,11 @@ exports.getConversation = async (payload) => {
     validatedPayload.visitor,
   );
 
-  return conversation;
+  return {
+    success: true,
+    message: `[${env.APP_NAME}] Conversation fetched successfully`,
+    data: conversation,
+  };
 };
 
 exports.getMessages = async (payload) => {
@@ -233,7 +305,13 @@ exports.getMessages = async (payload) => {
     visitor: String(visitor?._id),
   };
 
-  return messageService.getAllMessages(filters);
+  const messages = await messageService.getAllMessages(filters);
+
+  return {
+    success: true,
+    message: `[${env.APP_NAME}] Conversation messages fetched successfully`,
+    data: messages,
+  };
 };
 
 exports.sendMessage = async (payload) => {
@@ -253,17 +331,34 @@ exports.sendMessage = async (payload) => {
     ),
   ]);
 
+  const now = new Date();
+
   const messagePayload = {
     workspace: workspace?._id,
     conversation: conversation?._id,
     senderType: TYPES.SENDER.VISITOR,
     visitor: visitor?._id,
-    type: validatedPayload.type,
+    type: TYPES.MESSAGE.TEXT,
     content: sanitize.cleanText(validatedPayload.content, { maxLength: 10000 }),
-    deliveredAt: new Date(),
+    deliveredAt: now,
   };
 
-  return messageService.createMessage(messagePayload);
+  const message = await messageService.createMessage(messagePayload);
+
+  await conversationService.updateConversation({
+    id: conversation?._id,
+    workspace: workspace?._id,
+    lastMessage: message?._id,
+    lastMessageAt: now,
+    messageCount: conversation?.messageCount + 1,
+    agentUnreadCount: conversation?.agentUnreadCount + 1,
+  });
+
+  return {
+    success: true,
+    message: `[${env.APP_NAME}] Conversation message sent successfully`,
+    data: message,
+  };
 };
 
 exports.readConversation = async (payload) => {
@@ -303,7 +398,11 @@ exports.readConversation = async (payload) => {
   emitters.toConversation(String(conversation._id), SOCKET_EVENTS.MESSAGE_READ, emitterPayload);
   emitters.toWorkspace(String(workspace._id), SOCKET_EVENTS.MESSAGE_READ, emitterPayload);
 
-  return { success: true, readAt: now };
+  return {
+    success: true,
+    message: `[${env.APP_NAME}] Conversation read successfully`,
+    data: { readAt: now },
+  };
 };
 
 exports.closeConversation = async (payload) => {
@@ -337,12 +436,17 @@ exports.closeConversation = async (payload) => {
     deliveredAt: now,
   };
 
-  await messageRepository.createMessage(messagePayload);
+  const message = await messageRepository.createMessage(messagePayload);
 
-  const updatedConversation = await conversationRepository.updateConversationById(String(conversation?._id), {
+  const updatedConversation = await conversationService.updateConversation({
+    id: conversation?._id,
+    workspace: workspace?._id,
     status: STATUSES.CONVERSATION.CLOSED,
     closedAt: now,
-    closedBy: null,
+    lastMessage: message?._id,
+    lastMessageAt: now,
+    messageCount: conversation?.messageCount + 1,
+    agentUnreadCount: conversation?.agentUnreadCount + 1,
   });
 
   emitters.toWorkspace(String(workspace._id), SOCKET_EVENTS.CONVERSATION_CLOSED, {
@@ -356,5 +460,9 @@ exports.closeConversation = async (payload) => {
     closedByVisitor: true,
   });
 
-  return updatedConversation;
+  return {
+    success: true,
+    message: `[${env.APP_NAME}] Conversation closed successfully`,
+    data: updatedConversation,
+  };
 };

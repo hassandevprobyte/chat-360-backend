@@ -13,7 +13,7 @@ const requirePlatformAccess = (req, res, next) => {
   if (user.role === PLATFORM_ROLES.SUPER_ADMIN) {
     req.context.access = {
       role: PLATFORM_ROLES.SUPER_ADMIN,
-      permissions: PERMISSIONS.SUPER_ADMIN,
+      permissions: PERMISSIONS[user.role],
     };
 
     return next();
@@ -22,7 +22,7 @@ const requirePlatformAccess = (req, res, next) => {
   if (user.role === PLATFORM_ROLES.USER) {
     req.context.access = {
       role: PLATFORM_ROLES.USER,
-      permissions: PERMISSIONS.USER,
+      permissions: PERMISSIONS[user.role],
     };
 
     return next();

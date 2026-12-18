@@ -85,6 +85,26 @@ exports.offlineVisitor = asyncHandler(async (req, res) => {
   res.status(200).json(data);
 });
 
+// @desc    Start conversation
+// @route   POST /api/v1/conversations/
+// @access  public
+exports.startConversation = asyncHandler(async (req, res) => {
+  const payload = {
+    req,
+    workspace: req.context?.workspace?._id,
+    website: req.context?.website?._id,
+    widget: req.context?.widget?._id,
+    visitor: req.context?.visitor?._id,
+    subject: req.body.subject,
+    startedPage: req.get("referer"),
+    content: req.body.content,
+  };
+
+  const data = await pulicService.startConversation(payload);
+
+  res.status(200).json(data);
+});
+
 // @desc    Get conversation by id
 // @route   GET /api/v1/conversations/:id
 // @access  public
@@ -129,7 +149,6 @@ exports.sendMessage = asyncHandler(async (req, res) => {
     website: req.context?.website?._id,
     widget: req.context?.widget?._id,
     visitor: req.context?.visitor?._id,
-    type: req.body.type,
     content: req.body.content,
   };
 

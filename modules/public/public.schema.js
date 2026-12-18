@@ -60,6 +60,17 @@ exports.offlineVisitor = Joi.object({
   visitor: Joi.objectId().required(),
 });
 
+exports.startConversation = Joi.object({
+  req: Joi.object().unknown(true).required(),
+  workspace: Joi.objectId().required(),
+  website: Joi.objectId().required(),
+  widget: Joi.objectId().required(),
+  visitor: Joi.objectId().required(),
+  subject: Joi.string().trim().lowercase().max(255),
+  startedPage: Joi.string().uri().max(512),
+  content: Joi.string().trim().lowercase().max(10000),
+});
+
 exports.getConversation = Joi.object({
   id: Joi.objectId().required(),
   workspace: Joi.objectId().required(),
@@ -82,7 +93,6 @@ exports.sendMessage = Joi.object({
   website: Joi.objectId().required(),
   widget: Joi.objectId().required(),
   visitor: Joi.objectId().required(),
-  type: Joi.string().valid(...Object.values(TYPES.MESSAGE)),
   content: Joi.string().trim().lowercase().max(10000),
 });
 

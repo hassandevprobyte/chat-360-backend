@@ -1,15 +1,7 @@
 const Boom = require("@hapi/boom");
 
 // Constants
-const { MESSAGE, PERMISSIONS, PLATFORM_ROLES } = require("../common/constants");
-
-const METHOD_TO_ACTION = Object.freeze({
-  GET: "READ",
-  POST: "CREATE",
-  PUT: "UPDATE",
-  PATCH: "UPDATE",
-  DELETE: "DELETE",
-});
+const { MESSAGE, PERMISSIONS, PLATFORM_ROLES, METHOD_TO_ACTION } = require("../common/constants");
 
 const checkPermissions = (resource) => (req, res, next) => {
   const { user, access } = req.context;
@@ -28,8 +20,7 @@ const checkPermissions = (resource) => (req, res, next) => {
     throw Boom.forbidden(MESSAGE.error.auth.forbidden);
   }
 
-  const role = access.role?.toUpperCase();
-  const permissions = PERMISSIONS[role]?.[resource] || [];
+  const permissions = PERMISSIONS[access.role]?.[resource] || [];
 
   if (permissions.includes(action)) {
     return next();

@@ -2,6 +2,7 @@ const lodash = require("lodash");
 
 // Services
 const conversationService = require("../conversation/conversation.service");
+const notificationService = require("../notification/notification.service");
 
 // Repositories
 const messageRepository = require("./message.repository");
@@ -14,6 +15,7 @@ const workspaceValidation = require("../workspace/workspace.validation");
 const conversationValidation = require("../conversation/conversation.validation");
 const membershipValidation = require("../membership/membership.validation");
 const visitorValidation = require("../visitor/visitor.validation");
+const userValidation = require("../user/user.validation");
 
 // Helpers
 const attachmentHelpers = require("../attachment/attachment.helper");
@@ -57,40 +59,32 @@ exports.createMessage = async (payload, attachmentPayload) => {
       conversationValidation.throwErrorIfConversationDoesNotExistInContextOfWorkspace(validatedPayload.conversation, validatedPayload.workspace),
     ]);
 
-    if (validatedPayload.type !== TYPES.MESSAGE.INTERNAL_NOTE) {
-      conversationValidation.throwErrorIfConversationIsClosed(conversation);
-    }
-
     if (validatedPayload.sender) {
       await userValidation.throwErrorIfUserDoesNotExist(validatedPayload.sender);
       await membershipValidation.throwErrorIfMembershipUserDoesNotExistInContextOfWorkspace(validatedPayload.sender, validatedPayload.workspace);
+    }
+
+    if (validatedPayload.type !== TYPES.MESSAGE.INTERNAL_NOTE) {
+      conversationValidation.throwErrorIfConversationIsClosed(conversation);
     }
 
     if (validatedPayload.visitor) {
       await visitorValidation.throwErrorIfVisitorDoesNotExistInContextOfWorkspace(validatedPayload.visitor, validatedPayload.workspace);
     }
 
-    validatedPayload.deliveredAt = new Date();
+    const now = new Date();
+    validatedPayload.deliveredAt = now;
 
     const message = await messageRepository.createMessage(validatedPayload);
-    await conversationService.updateConversation({ id: conversation?._id, lastMessage: message?._id, lastmessageAt: message.createdAt });
 
-    emitters.toWorkspace(workspace._id, SOCKET_EVENTS.MESSAGE_CREATED, {
-      conversationId: String(conversation._id),
-      message: updatedMessage,
-    });
-
-    emitters.toConversation(conversation._id, SOCKET_EVENTS.MESSAGE_CREATED, {
-      conversationId: String(conversation._id),
-      message: updatedMessage,
-    });
-
-    if (validatedPayload.type !== TYPES.MESSAGE.INTERNAL_NOTE) {
-      emitters.toVisitor(conversation.visitor, SOCKET_EVENTS.MESSAGE_CREATED, {
-        conversationId: String(conversation._id),
-        message: messageHelpers.transformMessageForVisitor(doc, { sender: actor }),
-      });
-    }
+    const conversationPayload = {
+      id: conversation?._id,
+      workspace: conversation?.workspace?._id,
+      lastMessage: message?._id,
+      lastMessageAt: message.createdAt,
+      // ...(conversation.assignedTo ? {} : { assignedTo: String(sender), assingedAt: now }),
+    };
+    await conversationService.updateConversation(conversationPayload);
 
     const updatePayload = {};
     if (attachmentPayload?.attachments?.length) {
@@ -106,7 +100,41 @@ exports.createMessage = async (payload, attachmentPayload) => {
 
     if (!Object.keys(updatePayload).length) return message;
 
-    return messageRepository.updateMessageById(message._id, updatePayload);
+    const updatedMessage = await messageRepository.updateMessageById(message._id, updatePayload);
+
+    emitters.toWorkspace(workspace._id, SOCKET_EVENTS.MESSAGE_CREATED, {
+      conversationId: String(conversation._id),
+      message: updatedMessage,
+    });
+
+    emitters.toConversation(conversation._id, SOCKET_EVENTS.MESSAGE_CREATED, {
+      conversationId: String(conversation._id),
+      message: updatedMessage,
+    });
+
+    if (validatedPayload.type !== TYPES.MESSAGE.INTERNAL_NOTE) {
+      emitters.toVisitor(conversation.visitor, SOCKET_EVENTS.MESSAGE_CREATED, {
+        conversationId: String(conversation._id),
+        message: updatedMessage,
+      });
+
+      const receipient = updatedMessage.senderType === TYPES.SENDER.VISITOR ? String(conversation?.visitor?._id) : String(conversation.assignedTo?._id);
+
+      await notificationService.createNotification({
+        workspace: workspace?._id,
+        users: [receipient],
+        type: TYPES.NOTIFICATION.NEW_MESSAGE,
+        title: `New message from ${conversation?.visitor?.title || conversation?.visitor?.anonymousId}`,
+        message: messageHelpers.buildPreview(message),
+        metadata: {
+          conversationId: String(conversation._id),
+          workspaceId: String(workspace._id),
+          visitorId: String(conversation?.visitor?._id),
+        },
+      });
+    }
+
+    return updatedMessage;
   } catch (error) {
     await removeUploadedFiles({ files: attachmentPayload });
     throw error;

@@ -110,10 +110,12 @@ exports.updateConversation = async (payload) => {
   const updatePayload = {};
 
   if (validatedPayload.assignedTo && validatedPayload.assignedTo !== String(existingConversation?.assignedTo?._id)) {
+    await membershipValidation.throwErrorIfMembershipUserDoesNotExistInContextOfWorkspace(validatedPayload.assignedBy, String(existingConversation?.workspace?._id));
     await membershipValidation.throwErrorIfMembershipUserDoesNotExistInContextOfWorkspace(validatedPayload.assignedTo, String(existingConversation?.workspace?._id));
 
     updatePayload.assignedTo = validatedPayload.assignedTo;
     updatePayload.assignedAt = new Date();
+    updatePayload.assignedBy = validatedPayload.assignedBy;
   }
 
   if (validatedPayload.status && validatedPayload.status !== existingConversation?.status) {
@@ -138,11 +140,7 @@ exports.updateConversation = async (payload) => {
   }
 
   if (validatedPayload.lastMessage && validatedPayload.lastMessage !== String(existingConversation?.lastMessage?._id)) {
-    await messageValidation.throwErrorIfMessageDoesNotExistInContext(
-      validatedPayload.lastMessage,
-      String(existingConversation?.workspace?._id),
-      String(existingConversation?.conversation?._id),
-    );
+    await messageValidation.throwErrorIfMessageDoesNotExistInContext(validatedPayload.lastMessage, String(existingConversation?.workspace?._id), String(existingConversation?._id));
 
     updatePayload.lastMessage = validatedPayload.lastMessage;
   }
@@ -161,10 +159,14 @@ exports.updateConversation = async (payload) => {
     updatePayload.firstAgentReplyBy = validatedPayload.firstAgentReplyBy;
   }
 
-  if (validatedPayload.closedBy && validatedPayload.closedBy !== existingConversation?.closedBy) {
+  if (validatedPayload.closedBy && validatedPayload.closedBy !== String(existingConversation?.closedBy?._id)) {
     await membershipValidation.throwErrorIfMembershipUserDoesNotExistInContextOfWorkspace(validatedPayload.closedBy, String(existingConversation?.workspace?._id));
 
     updatePayload.closedBy = validatedPayload.closedBy;
+    updatePayload.closedAt = new Date();
+  }
+
+  if (validatedPayload.closedAt && validatedPayload.closedAt !== existingConversation?.closedAt) {
     updatePayload.closedAt = new Date();
   }
 
@@ -174,6 +176,10 @@ exports.updateConversation = async (payload) => {
 
   if (validatedPayload.visitorUnreadCount && validatedPayload.visitorUnreadCount !== existingConversation?.visitorUnreadCount) {
     updatePayload.visitorUnreadCount = validatedPayload.visitorUnreadCount;
+  }
+
+  if (validatedPayload.agentUnreadCount && validatedPayload.agentUnreadCount !== existingConversation?.agentUnreadCount) {
+    updatePayload.agentUnreadCount = validatedPayload.agentUnreadCount;
   }
 
   if (validatedPayload.visitorLastReadAt && validatedPayload.visitorLastReadAt !== existingConversation?.visitorLastReadAt) {
@@ -194,65 +200,21 @@ exports.updateConversation = async (payload) => {
 
   if (!Object.keys(updatePayload).length) return existingConversation;
 
-  return conversationRepository.updateConversationById(validatedPayload.id, updatePayload);
-};
+  const conversation = conversationRepository.updateConversationById(validatedPayload.id, updatePayload);
 
-exports.claimConversation = async (payload) => {
-  const validatedPayload = joi.validate(payload, joiSchema.createConversation);
-
-  const user = await userValidation.throwErrorIfUserDoesNotExist(validatedPayload.user);
-  const workspace = await workspaceValidation.throwErrorIfWorkspaceDoesNotExist(validatedPayload.workspace);
-  await membershipValidation.throwErrorIfMembershipUserDoesNotExistInContextOfWorkspace(validatedPayload.user, validatedPayload.workspace);
-  const conversation = await conversationValidation.throwErrorIfConversationDoesNotExistInContextOfWorkspace(validatedPayload.id, validatedPayload.workspace);
-
-  if (idEquals(conversation.assignedTo?._id, user?._id)) {
-    return conversation;
+  if (updatePayload.assignedTo) {
+    await conversationHelpers.announceAssignment({
+      conversation,
+      implicit: false,
+    });
   }
 
-  conversationValidation.throwErrorIfConversationIsClaimed(conversation);
-
-  const updatePayload = {
-    assignedTo: validatedPayload.user,
-    assignedAt: new Date(),
-  };
-
-  const claimedConversation = await conversationRepository.updateConversationById(validatedPayload.id, updatePayload);
-
-  await conversationHelpers.announceAssignment({
-    workspace,
-    conversation: claimedConversation,
-    assignee: null,
-    assignedTo: claimedConversation?.assignedTo?._id,
-    implicit: false,
-  });
-
-  return claimedConversation;
-};
-
-exports.assignConversation = async (payload) => {
-  const validatedPayload = joi.validate(payload, joiSchema.createConversation);
-
-  await userValidation.throwErrorIfUserDoesNotExist(validatedPayload.user);
-  await userValidation.throwErrorIfUserDoesNotExist(validatedPayload.assignee);
-  await workspaceValidation.throwErrorIfWorkspaceDoesNotExist(validatedPayload.workspace);
-  await membershipValidation.throwErrorIfMembershipUserDoesNotExistInContextOfWorkspace(validatedPayload.user, validatedPayload.workspace);
-  await conversationValidation.throwErrorIfConversationDoesNotExistInContextOfWorkspace(validatedPayload.id, validatedPayload.workspace);
-
-  conversationValidation.throwErrorIfConversationIsAssigned(conversation);
-
-  const updatePayload = {
-    assignedTo: validatedPayload.user,
-    assignedAt: new Date(),
-  };
-  const conversation = await conversationRepository.updateConversationById(validatedPayload.id, updatePayload);
-
-  await conversationHelpers.announceAssignment({
-    workspace: String(conversation?.workspace?._id),
-    conversation,
-    assignee: validatedPayload.assignee,
-    assignedTo: validatedPayload.user,
-    implicit: false,
-  });
+  if (existingConversation.assignedTo && !conversation.assignedTo) {
+    await conversationHelpers.announceUnassignedConversation({
+      conversation,
+      message: "A conversation is open to claim",
+    });
+  }
 
   return conversation;
 };

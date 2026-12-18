@@ -17,6 +17,6 @@ exports.getUserWorkspaces = async (userId) => {
     color: workspace.settings?.color || "",
     status: workspace.status,
     role,
-    permissions: formatters.formatPermissions(PERMISSIONS[role.toUpperCase()]),
+    permissions: formatters.formatPermissions(PERMISSIONS[role]),
   }));
 };

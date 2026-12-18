@@ -45,14 +45,14 @@ exports.joinWorkspace = async (socket, workspaceId) => {
 
   if (user.role === PLATFORM_ROLES.SUPER_ADMIN) {
     workspaceAccess.role = PLATFORM_ROLES.SUPER_ADMIN;
-    workspaceAccess.permissions = PERMISSIONS.SUPER_ADMIN;
+    workspaceAccess.permissions = PERMISSIONS[user.role];
 
     return workspaceAccess;
   }
 
   const membership = await membershipRepository.getMembershipByuserIdAndWorkspaceId(String(user?._id), workspaceId);
   if (membership) {
-    const permissions = PERMISSIONS[membership?.role?.toUpperCase()];
+    const permissions = PERMISSIONS[membership?.role];
 
     if (!permissions) {
       throw Boom.forbidden(MESSAGE.error.auth.forbidden);

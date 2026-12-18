@@ -30,7 +30,7 @@ exports.throwErrorIfAllowedDomainDoesNotExist = async (websiteId, domain) => {
   const isAllowed = website?.allowedDomains?.some((allowedDomain) => allowedDomain === domain);
 
   if (!isAllowed) {
-    throw Boom.notFound(message.error.website.allowedDomainNotFound);
+    throw Boom.forbidden(message.error.website.allowedDomainNotFound);
   }
 
   return website;

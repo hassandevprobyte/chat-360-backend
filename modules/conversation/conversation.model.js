@@ -34,6 +34,11 @@ const schema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    assignedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: MODELS.USER,
+      default: null,
+    },
     status: {
       type: String,
       enum: Object.values(STATUSES.CONVERSATION),
