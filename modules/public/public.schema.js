@@ -20,7 +20,7 @@ exports.createVisitor = Joi.object({
   phone: Joi.string().trim().max(40),
   isIdentified: Joi.boolean(),
   currentPage: Joi.string().max(512),
-  referrer: Joi.string().trim().max(512),
+  referrer: Joi.string().trim().max(512).allow(""),
   browser: Joi.string().trim().max(40),
   operatingSystem: Joi.string().trim().max(40),
   device: Joi.string().trim().max(20),
@@ -68,7 +68,7 @@ exports.startConversation = Joi.object({
   visitor: Joi.objectId().required(),
   subject: Joi.string().trim().lowercase().max(255),
   startedPage: Joi.string().uri().max(512),
-  content: Joi.string().trim().lowercase().max(10000),
+  content: Joi.string().trim().max(10000),
 });
 
 exports.getConversation = Joi.object({
@@ -93,7 +93,7 @@ exports.sendMessage = Joi.object({
   website: Joi.objectId().required(),
   widget: Joi.objectId().required(),
   visitor: Joi.objectId().required(),
-  content: Joi.string().trim().lowercase().max(10000),
+  content: Joi.string().trim().max(10000),
 });
 
 exports.readConversation = Joi.object({

@@ -82,7 +82,7 @@ exports.requestOriginHost = (req) => {
 exports.assertOriginAllowed = async (website, req) => {
   const origin = exports.requestOriginHost(req);
 
-  await websiteValidation.throwErrorIfAllowedDomainDoesNotExist(String(website._id), origin);
+  await websiteValidation.throwErrorIfAllowedDomainDoesNotExist(website._id, origin);
 
   return origin;
 };

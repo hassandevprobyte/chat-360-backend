@@ -24,7 +24,7 @@ exports.baseSchema = Joi.object({
     otherwise: Joi.forbidden(),
   }),
   type: Joi.string().valid(...Object.values(TYPES.MESSAGE)),
-  content: Joi.string().trim().lowercase().max(10000),
+  content: Joi.string().trim().min(1).max(10000),
   deliveredAt: Joi.date(),
   readAt: Joi.date(),
   editedAt: Joi.date(),

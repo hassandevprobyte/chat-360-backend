@@ -1,5 +1,4 @@
 const mongoose = require("mongoose");
-const Boom = require("@hapi/boom");
 const jwt = require("jsonwebtoken");
 const multer = require("multer");
 
@@ -119,9 +118,6 @@ const errorHandler = (err, req, res, next) => {
   res.status(statusCode).json({
     success: false,
     ...metaData,
-    ...(env.NODE_ENV !== "production" && {
-      name: err.name,
-    }),
   });
 };
 

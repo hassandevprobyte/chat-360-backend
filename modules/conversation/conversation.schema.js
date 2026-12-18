@@ -14,11 +14,6 @@ exports.baseSchema = Joi.object({
   widget: Joi.objectId(),
   visitor: Joi.objectId(),
   assignedTo: Joi.objectId(),
-  assignedAt: Joi.date().when("assignedTo", {
-    is: Joi.exist(),
-    then: Joi.required(),
-    otherwise: Joi.forbidden(),
-  }),
   assignedBy: Joi.objectId(),
   status: Joi.string().valid(...Object.values(STATUSES.CONVERSATION)),
   priority: Joi.string().valid(...Object.values(CONVERSATION_PRIORITY)),

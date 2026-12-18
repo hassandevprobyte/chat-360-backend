@@ -54,7 +54,7 @@ exports.getWidgetConfig = async (payload) => {
     await widgetCache.setWidgetCache(validatedPayload.publicKey, cachePayload);
   }
 
-    await widgetHelpers.assertOriginAllowed(website, validatedPayload.req);
+  await widgetHelpers.assertOriginAllowed(website, validatedPayload.req);
 
   const agentsOnline = await presence.countOnlineAgents(String(widget.workspace?._id)).catch(() => 0);
 
@@ -74,7 +74,7 @@ exports.createVisitor = async (payload) => {
 
     const { widget, website, workspace } = await widgetHelpers.resolveByPublicKey(publicKey);
 
-    widgetHelpers.assertOriginAllowed(website, req);
+    await widgetHelpers.assertOriginAllowed(website, req);
 
     const visitorPayload = {
       ...validatedPayload,
@@ -357,7 +357,7 @@ exports.sendMessage = async (payload) => {
   return {
     success: true,
     message: `[${env.APP_NAME}] Conversation message sent successfully`,
-    data: message,
+    data: messageHelpers.transformMessage(message),
   };
 };
 

@@ -116,24 +116,24 @@ exports.acceptInvitation = async (payload) => {
     userValidation.throwErrorIfUserDoesNotExist(validatedPayload.user),
   ]);
 
-  invitationValidation.throwErrorIfEmailIsIncorrect(user.email, invitation.email);
+  invitationValidation.throwErrorIfEmailIsIncorrect(user?.email, invitation?.email);
+
+  const now = new Date();
 
   const membershipPayload = {
     workspace: invitation?.workspace?._id,
     user: user?._id,
     role: invitation?.role,
-    joinedAt: new Date(),
+    joinedAt: now,
     invitedBy: invitation?.invitedBy?._id,
   };
 
   const membership = await membershipService.createMembership(membershipPayload);
 
-  await invitationRepository.updateInvitationById(invitation._id, {
+  return invitationRepository.updateInvitationById(invitation._id, {
     status: STATUSES.INVITATION.ACCEPTED,
-    acceptedAt: new Date(),
+    acceptedAt: now,
   });
-
-  return membership;
 };
 
 exports.revokeInvitation = async (payload) => {

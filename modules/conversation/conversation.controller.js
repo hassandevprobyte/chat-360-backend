@@ -54,7 +54,6 @@ exports.createConversation = asyncHandler(async (req, res) => {
     widget: req.body.widget,
     visitor: req.body.visitor,
     assignedTo: req.body.assignedTo,
-    assignedAt: req.body.assignedAt,
     status: req.body.status,
     priority: req.body.priority,
     subject: req.body.subject,

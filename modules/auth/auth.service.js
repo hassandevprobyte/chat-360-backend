@@ -6,7 +6,6 @@ const userService = require("../user/user.service");
 const otpService = require("../otp/otp.service");
 const workspaceService = require("../workspace/workspace.service");
 const invitationService = require("../invitation/invitation.service");
-const membershipService = require("../membership/membership.service");
 
 // Repositories
 const userRepository = require("../user/user.repository");
@@ -26,7 +25,6 @@ const authHelpers = require("./auth.helper");
 // Commons
 const { PLATFORM_ROLES } = require("../../common/constants");
 const emailHelpers = require("../../common/helpers/emailHelpers");
-const hashing = require("../../common/utils/hashing");
 
 exports.signup = async (payload) => {
   const validatedPayload = joi.validate(payload, joiSchema.signup);
@@ -44,39 +42,39 @@ exports.signup = async (payload) => {
 
   await workspaceService.createWorkspace({ createdBy: user._id });
 
-  if (!env.REDIS.DISABLED) {
-    const otp = await otpService.createOtp({ key: `${user._id}:otp` });
+  // if (!env.REDIS.DISABLED) {
+  //   const otp = await otpService.createOtp({ key: `${user._id}:otp` });
 
-    const smtp = {
-      host: env.SMTP.HOST,
-      port: env.SMTP.PORT,
-      user: env.SMTP.USER,
-      pass: env.SMTP.PASSWORD,
-    };
+  //   const smtp = {
+  //     host: env.SMTP.HOST,
+  //     port: env.SMTP.PORT,
+  //     user: env.SMTP.USER,
+  //     pass: env.SMTP.PASSWORD,
+  //   };
 
-    const emailMessage = {
-      to: user.email,
-      from: smtp.user,
-      subject: "Email Verification",
-      html: `<p>Dear ${user.name},</p>
-           <p>Thank you for signing up. Please use the following OTP to verify your email address:</p>
-           <h2>${otp}</h2>
-           <p>Best regards,<br>${env.APP_NAME} Team</p>`,
-      cc: [],
-      bcc: [],
-      priority: "high",
-      headers: {
-        Importance: "high",
-        Priority: "urgent",
-        "X-Priority": "1",
-        "X-MSMail-Priority": "High",
-      },
-      messageId: `<${Date.now()}-${user._id}-@${smtp.host}>`,
-      date: new Date(),
-    };
+  //   const emailMessage = {
+  //     to: user.email,
+  //     from: smtp.user,
+  //     subject: "Email Verification",
+  //     html: `<p>Dear ${user.name},</p>
+  //          <p>Thank you for signing up. Please use the following OTP to verify your email address:</p>
+  //          <h2>${otp}</h2>
+  //          <p>Best regards,<br>${env.APP_NAME} Team</p>`,
+  //     cc: [],
+  //     bcc: [],
+  //     priority: "high",
+  //     headers: {
+  //       Importance: "high",
+  //       Priority: "urgent",
+  //       "X-Priority": "1",
+  //       "X-MSMail-Priority": "High",
+  //     },
+  //     messageId: `<${Date.now()}-${user._id}-@${smtp.host}>`,
+  //     date: new Date(),
+  //   };
 
-    await emailHelpers.sendMail(emailMessage, smtp);
-  }
+  //   await emailHelpers.sendMail(emailMessage, smtp);
+  // }
 
   const { _id, ...userData } = user.toObject();
   userData.id = user._id;
@@ -89,7 +87,7 @@ exports.signup = async (payload) => {
           user: userData?.id,
         });
       } catch (error) {
-        logger.warn("Invitation acceptance failed:", error.message);
+        console.log("Invitation acceptance failed:", error.message);
       }
     }
 

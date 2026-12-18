@@ -40,7 +40,7 @@ exports.throwErrorIfInvitationTokenHashDoesNotExist = async (tokenHash) => {
 
 exports.throwErrorIfEmailIsIncorrect = (userEmail, invitationEmail) => {
   if (userEmail !== invitationEmail) {
-    throw Boom.forbidden("This invitation belongs to another email address.");
+    throw Boom.forbidden(MESSAGE.error.invitation.invalidEmail);
   }
 
   return true;

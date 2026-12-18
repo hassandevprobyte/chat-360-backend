@@ -30,7 +30,7 @@ const fail = (cb, error) => {
   });
 };
 
-exports.registerDashboardHandlers = (io, socket) => {
+module.exports = (io, socket) => {
   const { user } = socket.data;
 
   if (!user) {
@@ -253,7 +253,7 @@ exports.registerDashboardHandlers = (io, socket) => {
 
   // Relay typing events to other agents and the visitor.
   const relayTyping = (event) => {
-    async (payload = {}) => {
+    return async (payload = {}) => {
       try {
         const conversationId = String(requireObjectId(payload.conversationId, "Conversation"));
 

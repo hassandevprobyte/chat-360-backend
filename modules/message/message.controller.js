@@ -54,8 +54,7 @@ exports.createMessage = asyncHandler(async (req, res) => {
     sender: req.context?.user?._id,
     visitor: req.body.visitor,
     type: req.body.type,
-    deliveredAt: req.body.deliveredAt,
-    readAt: req.body.readAt,
+    content: req.body.content,
     metadata: req.body.metadata,
   };
 
@@ -81,6 +80,7 @@ exports.updateMessage = asyncHandler(async (req, res) => {
     sender: req.body.sender,
     visitor: req.body.visitor,
     type: req.body.type,
+    content: req.body.content,
     deliveredAt: req.body.deliveredAt,
     readAt: req.body.readAt,
     editedAt: req.body.editedAt,

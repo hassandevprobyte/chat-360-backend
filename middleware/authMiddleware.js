@@ -35,7 +35,7 @@ const protect = asyncHandler(async (req, res, next) => {
   } catch (error) {
     console.log(error);
 
-    throw Boom.unauthorized(MESSAGE.error.auth.unauthorized);
+    return next(Boom.unauthorized(MESSAGE.error.auth.unauthorized));
   }
 });
 

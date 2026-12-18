@@ -76,6 +76,7 @@ exports.createConversation = async (payload) => {
   if (validatedPayload.assignedTo) {
     await userValidation.throwErrorIfUserDoesNotExist(validatedPayload.assignedTo);
     await membershipValidation.throwErrorIfMembershipUserDoesNotExistInContextOfWorkspace(validatedPayload.assignedTo, validatedPayload.workspace);
+    validatedPayload.assignedAt = new Date();
   }
 
   if (validatedPayload.firstAgentReplyBy) {
@@ -109,20 +110,33 @@ exports.updateConversation = async (payload) => {
   const existingConversation = await conversationValidation.throwErrorIfConversationDoesNotExistInContextOfWorkspace(validatedPayload.id, validatedPayload.workspace);
   const updatePayload = {};
 
-  if (validatedPayload.assignedTo && validatedPayload.assignedTo !== String(existingConversation?.assignedTo?._id)) {
-    await membershipValidation.throwErrorIfMembershipUserDoesNotExistInContextOfWorkspace(validatedPayload.assignedBy, String(existingConversation?.workspace?._id));
-    await membershipValidation.throwErrorIfMembershipUserDoesNotExistInContextOfWorkspace(validatedPayload.assignedTo, String(existingConversation?.workspace?._id));
+  const now = new Date();
+  if (validatedPayload.assignedTo !== undefined) {
+    const currentAssignedTo = existingConversation?.assignedTo ? String(existingConversation.assignedTo._id || existingConversation.assignedTo) : null;
 
-    updatePayload.assignedTo = validatedPayload.assignedTo;
-    updatePayload.assignedAt = new Date();
-    updatePayload.assignedBy = validatedPayload.assignedBy;
+    const newAssignedTo = validatedPayload.assignedTo ? String(validatedPayload.assignedTo) : null;
+
+    if (newAssignedTo !== currentAssignedTo) {
+      if (newAssignedTo) {
+        await membershipValidation.throwErrorIfMembershipUserDoesNotExistInContextOfWorkspace(validatedPayload.assignedBy, String(existingConversation.workspace._id));
+        await membershipValidation.throwErrorIfMembershipUserDoesNotExistInContextOfWorkspace(newAssignedTo, String(existingConversation.workspace._id));
+
+        updatePayload.assignedTo = newAssignedTo;
+        updatePayload.assignedBy = validatedPayload.assignedBy;
+        updatePayload.assignedAt = now;
+      } else {
+        updatePayload.assignedTo = null;
+        updatePayload.assignedBy = null;
+        updatePayload.assignedAt = null;
+      }
+    }
   }
 
   if (validatedPayload.status && validatedPayload.status !== existingConversation?.status) {
     updatePayload.status = validatedPayload.status;
 
     if (validatedPayload.status === STATUSES.CONVERSATION.OPEN) {
-      updatePayload.reopenedAt = new Date();
+      updatePayload.reopenedAt = now;
     }
   }
 
@@ -163,11 +177,11 @@ exports.updateConversation = async (payload) => {
     await membershipValidation.throwErrorIfMembershipUserDoesNotExistInContextOfWorkspace(validatedPayload.closedBy, String(existingConversation?.workspace?._id));
 
     updatePayload.closedBy = validatedPayload.closedBy;
-    updatePayload.closedAt = new Date();
+    updatePayload.closedAt = now;
   }
 
   if (validatedPayload.closedAt && validatedPayload.closedAt !== existingConversation?.closedAt) {
-    updatePayload.closedAt = new Date();
+    updatePayload.closedAt = now;
   }
 
   if (validatedPayload.messageCount && validatedPayload.messageCount !== existingConversation?.messageCount) {
@@ -200,20 +214,22 @@ exports.updateConversation = async (payload) => {
 
   if (!Object.keys(updatePayload).length) return existingConversation;
 
-  const conversation = conversationRepository.updateConversationById(validatedPayload.id, updatePayload);
+  const conversation = await conversationRepository.updateConversationById(validatedPayload.id, updatePayload);
 
-  if (updatePayload.assignedTo) {
-    await conversationHelpers.announceAssignment({
-      conversation,
-      implicit: false,
-    });
-  }
-
-  if (existingConversation.assignedTo && !conversation.assignedTo) {
-    await conversationHelpers.announceUnassignedConversation({
-      conversation,
-      message: "A conversation is open to claim",
-    });
+  if (updatePayload.assignedTo !== undefined) {
+    if (conversation.assignedTo) {
+      await conversationHelpers.announceAssignment({
+        conversation,
+        workspace: existingConversation?.workspace,
+        implicit: false,
+      });
+    } else {
+      await conversationHelpers.announceUnassignedConversation({
+        conversation,
+        workspace: existingConversation?.workspace,
+        message: `A conversation is open to claim in ${existingConversation?.workspace?.title || "a"} workspace.`,
+      });
+    }
   }
 
   return conversation;

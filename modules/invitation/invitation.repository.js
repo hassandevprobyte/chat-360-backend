@@ -27,7 +27,7 @@ exports.getInvitationsByEmailAndWorkspaceId = async (email, workspaceId) => {
 };
 
 exports.getInvitationByTokenHash = async (tokenHash) => {
-  return Invitation.find({ tokenHash }).select("+tokenHash").populate(POPULATION_PIPELINE).lean();
+  return Invitation.findOne({ tokenHash }).select("+tokenHash").populate(POPULATION_PIPELINE).lean();
 };
 
 exports.createInvitation = async (payload) => {

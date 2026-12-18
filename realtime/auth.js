@@ -1,5 +1,6 @@
 const Boom = require("@hapi/boom");
 const jwt = require("jsonwebtoken");
+const { parseCookie } = require("cookie");
 
 // Repositories
 const membershipRepository = require("../modules/membership/membership.repository");
@@ -13,9 +14,6 @@ const websiteValidation = require("../modules/website/website.validation");
 // Helpers
 const widgetHelpers = require("../modules/widget/widget.helper");
 const visitorHelpers = require("../modules/visitor/visitor.helper");
-
-// Commons
-const { SOCKET_ROOMS } = require("../common/constants");
 
 // Environment Variables
 const env = require("../config/env");
@@ -69,7 +67,9 @@ exports.joinWorkspace = async (socket, workspaceId) => {
 };
 
 const authenticateDashboard = async (socket) => {
-  const { accessToken } = socket.handshake.auth || {};
+  const cookies = parseCookie(socket.handshake.headers.cookie) || "";
+
+  const accessToken = cookies.accessToken;
 
   if (!accessToken) {
     throw Boom.unauthorized(MESSAGE.error.auth.unauthorized);
@@ -147,8 +147,6 @@ exports.socketAuth = async (socket, next) => {
 
     return next();
   } catch (error) {
-    console.error("[Socket] Authentication error:", error);
-
     return next(Boom.unauthorized(MESSAGE.error.auth.unauthorized));
   }
 };
