@@ -6,6 +6,13 @@ const authService = require("./auth.service");
 // Configs
 const { env } = require("../../config");
 
+const cookieOptions = {
+  httpOnly: true,
+  secure: env.NODE_ENV === "production",
+  sameSite: "none",
+  path: "/",
+};
+
 // @desc    Register user
 // @route   POST /api/v1/auth/signup
 // @access  Public
@@ -20,19 +27,13 @@ exports.signup = asyncHandler(async (req, res) => {
   const { accessToken, refreshToken, user } = await authService.signup(payload);
 
   res.cookie("accessToken", accessToken, {
-    httpOnly: true,
-    secure: true,
-    sameSite: "none",
+    ...cookieOptions,
     maxAge: 7 * 24 * 60 * 60 * 1000,
-    path: "/",
   });
 
   res.cookie("refreshToken", refreshToken, {
-    httpOnly: true,
-    secure: true,
-    sameSite: "none",
+    ...cookieOptions,
     maxAge: 30 * 24 * 60 * 60 * 1000,
-    path: "/",
   });
 
   res.status(201).json(user);
@@ -78,19 +79,13 @@ exports.login = asyncHandler(async (req, res) => {
   const { accessToken, refreshToken, user } = await authService.login(payload);
 
   res.cookie("accessToken", accessToken, {
-    httpOnly: true,
-    secure: true,
-    sameSite: "none",
+    ...cookieOptions,
     maxAge: 7 * 24 * 60 * 60 * 1000,
-    path: "/",
   });
 
   res.cookie("refreshToken", refreshToken, {
-    httpOnly: true,
-    secure: true,
-    sameSite: "none",
+    ...cookieOptions,
     maxAge: 30 * 24 * 60 * 60 * 1000,
-    path: "/",
   });
 
   res.status(200).json(user);
@@ -120,19 +115,13 @@ exports.logout = asyncHandler(async (req, res) => {
   if (!req.cookies?.refreshToken || !req.cookies?.accessToken) return res.sendStatus(204);
 
   res.clearCookie("accessToken", {
-    httpOnly: true,
-    secure: env.NODE_ENV === "production",
-    sameSite: "none",
+    ...cookieOptions,
     maxAge: 7 * 24 * 60 * 60 * 1000,
-    path: "/",
   });
 
   res.clearCookie("refreshToken", {
-    httpOnly: true,
-    secure: env.NODE_ENV === "production",
-    sameSite: "none",
+    ...cookieOptions,
     maxAge: 30 * 24 * 60 * 60 * 1000,
-    path: "/",
   });
 
   res.status(200).json({ message: "Logged out successfully" });
