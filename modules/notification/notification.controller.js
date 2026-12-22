@@ -10,9 +10,9 @@ const notificationScope = require("./notification.scope");
 // @route   GET /api/v1/notifications/all
 // @access  Private
 exports.getAllNotifications = asyncHandler(async (req, res) => {
-  const queryScope = notificationScope.scope(req.context?.user);
+  const scopeQuery = notificationScope.scope(req.context?.user);
 
-  const filters = { ...req.filters, ...queryScope };
+  const filters = { ...req.filters, ...scopeQuery };
 
   const data = await notificationService.getAllNotifications(filters);
 
@@ -23,12 +23,10 @@ exports.getAllNotifications = asyncHandler(async (req, res) => {
 // @route   GET /api/v1/notifications
 // @access  Private
 exports.getNotificationsWithPagination = asyncHandler(async (req, res) => {
-  const queryScope = notificationScope.scope(req.context?.user);
-
-  const filters = { ...req.filters, ...queryScope };
+  const scopeQuery = notificationScope.scope(req.context?.user);
 
   const payload = {
-    filters,
+    filters: { ...req.filters, ...scopeQuery },
     page: req.pagination.page,
     pageSize: req.pagination.pageSize,
     sort: req.pagination.sort,
@@ -43,12 +41,11 @@ exports.getNotificationsWithPagination = asyncHandler(async (req, res) => {
 // @route   GET /api/v1/notifications/unread-count
 // @access  Private
 exports.getUnreadNotificationsCount = asyncHandler(async (req, res) => {
-  const payload = {
-    user: req.context?.user?._id,
-    workspace: req.context?.workspace?._id,
-  };
+  const scopeQuery = notificationScope.scope(req.context?.user);
 
-  const data = await notificationService.getUnreadNotificationsCount(payload);
+  const filters = { ...req.filters, ...scopeQuery };
+
+  const data = await notificationService.getUnreadNotificationsCount(filters);
 
   res.status(200).json(data);
 });
@@ -66,12 +63,7 @@ exports.createNotification = asyncHandler(async (req, res) => {
     metadata: req.body.metadata,
   };
 
-  const attachmentPayload = {
-    attachments: req.files?.attachments,
-    uploadedBy: req.context?.user?._id,
-  };
-
-  const data = await notificationService.createNotification(payload, attachmentPayload);
+  const data = await notificationService.createNotification(payload);
 
   res.status(201).json(data);
 });

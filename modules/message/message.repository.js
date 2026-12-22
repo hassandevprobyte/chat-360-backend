@@ -2,28 +2,44 @@ const Message = require("./message.model");
 
 const POPULATION_PIPELINE = [{ path: "workspace" }, { path: "conversation" }, { path: "sender" }, { path: "visitor" }, { path: "attachments" }];
 
+const DEFAULT_FILTERS = { isDeleted: false };
+
 exports.getAllMessages = async (filters) => {
-  return Message.find(filters).sort({ createdAt: -1 }).populate(POPULATION_PIPELINE).lean();
+  return Message.find({ ...filters, ...DEFAULT_FILTERS })
+    .sort({ createdAt: -1 })
+    .populate(POPULATION_PIPELINE)
+    .lean();
 };
 
 exports.getMessagesWithPagination = async (filters, offset, pageSize, sort) => {
-  return Message.find(filters).skip(offset).limit(pageSize).sort(sort).populate(POPULATION_PIPELINE).lean();
+  return Message.find({ ...filters, ...DEFAULT_FILTERS })
+    .skip(offset)
+    .limit(pageSize)
+    .sort(sort)
+    .populate(POPULATION_PIPELINE)
+    .lean();
 };
 
 exports.getMessagesCount = async (filters) => {
-  return Message.countDocuments(filters);
+  return Message.countDocuments({ ...filters, ...DEFAULT_FILTERS });
 };
 
 exports.getMessageById = async (messageId) => {
-  return Message.findById(messageId).populate(POPULATION_PIPELINE).lean();
+  return Message.findOne({ _id: messageId, ...DEFAULT_FILTERS })
+    .populate(POPULATION_PIPELINE)
+    .lean();
 };
 
 exports.getMessageByIdAndWorkspaceId = async (messageId, workspaceId) => {
-  return Message.findOne({ _id: messageId, workspace: workspaceId }).populate(POPULATION_PIPELINE).lean();
+  return Message.findOne({ _id: messageId, workspace: workspaceId, ...DEFAULT_FILTERS })
+    .populate(POPULATION_PIPELINE)
+    .lean();
 };
 
 exports.getMessageByContext = async (messageId, workspaceId, conversationId) => {
-  return Message.findOne({ _id: messageId, workspace: workspaceId, conversation: conversationId }).populate(POPULATION_PIPELINE).lean();
+  return Message.findOne({ _id: messageId, workspace: workspaceId, conversation: conversationId, ...DEFAULT_FILTERS })
+    .populate(POPULATION_PIPELINE)
+    .lean();
 };
 
 exports.createMessage = async (payload) => {
@@ -31,13 +47,13 @@ exports.createMessage = async (payload) => {
 };
 
 exports.updateMessageById = async (messageId, payload) => {
-  return Message.findByIdAndUpdate(messageId, payload, { returnDocument: "after" });
+  return Message.findOneAndUpdate({ _id: messageId, ...DEFAULT_FILTERS }, payload, { returnDocument: "after" });
 };
 
 exports.bulkUpdateMessages = async (filters, payload) => {
-  return Message.updateMany(filters, payload);
+  return Message.updateMany({ ...filters, ...DEFAULT_FILTERS }, payload);
 };
 
 exports.deleteMessageById = async (messageId) => {
-  return Message.findByIdAndDelete(messageId);
+  return Message.findOneAndDelete({ _id: messageId, ...DEFAULT_FILTERS });
 };

@@ -3,11 +3,16 @@ const asyncHandler = require("express-async-handler");
 // Services
 const conversationService = require("./conversation.service");
 
+// Scopes
+const conversationScope = require("./conversation.scope");
+
 // @desc    Get all conversations
 // @route   GET /api/v1/conversations/all
 // @access  Private
 exports.getAllConversations = asyncHandler(async (req, res) => {
-  const filters = { ...req.filters, workspace: req.context?.workspace?._id };
+  const scopeQuery = await conversationScope.scope(req.context?.user, req.context?.workspace?._id);
+
+  const filters = { ...req.filters, ...scopeQuery };
 
   const data = await conversationService.getAllConversations(filters);
 
@@ -18,8 +23,12 @@ exports.getAllConversations = asyncHandler(async (req, res) => {
 // @route   GET /api/v1/conversations
 // @access  Private
 exports.getConversationsWithPagination = asyncHandler(async (req, res) => {
+  const scopeQuery = await conversationScope.scope(req.context?.user, req.context?.workspace?._id);
+
+  const filters = { ...req.filters, ...scopeQuery };
+
   const payload = {
-    filters: { ...req.filters, workspace: req.context?.workspace?._id },
+    filters,
     page: req.pagination.page,
     pageSize: req.pagination.pageSize,
     sort: req.pagination.sort,
@@ -34,6 +43,8 @@ exports.getConversationsWithPagination = asyncHandler(async (req, res) => {
 // @route   GET /api/v1/conversations/:id
 // @access  Private
 exports.getConversationById = asyncHandler(async (req, res) => {
+  await conversationScope.authorizeByScope(req.context?.user, req.context?.workspace?._id, req.params.id);
+
   const payload = {
     workspace: req.context?.workspace?._id,
     id: req.params.id,
@@ -83,6 +94,8 @@ exports.createConversation = asyncHandler(async (req, res) => {
 // @route   PATCH /api/v1/conversations/:id
 // @access  Private
 exports.updateConversation = asyncHandler(async (req, res) => {
+  await conversationScope.authorizeByScope(req.context?.user, req.context?.workspace?._id, req.params.id);
+
   const payload = {
     id: req.params.id,
     workspace: req.context?.workspace?._id,
@@ -114,6 +127,8 @@ exports.updateConversation = asyncHandler(async (req, res) => {
 // @route   DELETE /api/v1/conversations/:id
 // @access  Private
 exports.deleteConversation = asyncHandler(async (req, res) => {
+  await conversationScope.authorizeByScope(req.context?.user, req.context?.workspace?._id, req.params.id);
+
   const payload = {
     workspace: req.context?.workspace?._id,
     id: req.params.id,

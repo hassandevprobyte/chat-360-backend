@@ -2,6 +2,7 @@ const lodash = require("lodash");
 
 // Repositories
 const conversationRepository = require("./conversation.repository");
+const messageRepository = require("../message/message.repository");
 
 // Validations
 const joi = require("../../config/joi");
@@ -50,7 +51,7 @@ exports.getConversationById = async (payload) => {
 exports.getOrCreateConversation = async (payload) => {
   const validatedPayload = joi.validate(payload, joiSchema.createConversation);
 
-  const existingConversation = await conversationRepository.getConversationByVisitorIdAndWorkspaceId(validatedPayload.workspace, validatedPayload.visitor);
+  const existingConversation = await conversationRepository.getConversationByVisitorIdAndWorkspaceId(validatedPayload.visitor, validatedPayload.workspace);
   if (existingConversation) {
     return { conversation: existingConversation, created: false };
   }
@@ -239,7 +240,13 @@ exports.deleteConversation = async (payload) => {
 
   await conversationValidation.throwErrorIfConversationDoesNotExistInContextOfWorkspace(validatedPayload.id, validatedPayload.workspace);
 
-  await conversationRepository.deleteConversationById(validatedPayload.id);
+  const deletePayload = {
+    isDeleted: true,
+    deletedAt: new Date(),
+  };
+
+  await messageRepository.bulkUpdateMessages({ workspace: validatedPayload.workspace, conversation: validatedPayload.id }, deletePayload);
+  await conversationRepository.updateConversationById(validatedPayload.id, deletePayload);
 
   return { deletedId: validatedPayload.id };
 };

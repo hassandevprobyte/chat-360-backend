@@ -82,8 +82,13 @@ exports.createMessage = async (payload, attachmentPayload) => {
       workspace: conversation?.workspace?._id,
       lastMessage: message?._id,
       lastMessageAt: message.createdAt,
-      // ...(conversation.assignedTo ? {} : { assignedTo: String(sender), assingedAt: now }),
     };
+
+    if (validatedPayload.senderType === TYPES.SENDER.USER && !conversation.assignedTo) {
+      conversationPayload.assignedTo = validatedPayload.sender;
+      conversationPayload.assignedBy = validatedPayload.sender;
+    }
+
     await conversationService.updateConversation(conversationPayload);
 
     const updatePayload = {};
@@ -180,22 +185,12 @@ exports.updateMessage = async (payload, attachmentPayload) => {
   return messageRepository.updateMessageById(validatedPayload.id, updatePayload);
 };
 
-exports.readMessage = async () => {
-  const validatedPayload = joi.validate(payload, joiSchema.getMessageById);
-
-  await messageValidation.throwErrorIfMessageDoesNotExistInContext(validatedPayload.id, validatedPayload.workspace, validatedPayload.conversation);
-
-  await messageRepository.updateMessageById(validatedPayload.id, { deletedAt: new Date(), isDeleted: true });
-
-  return { deletedId: validatedPayload.id };
-};
-
 exports.deleteMessage = async (payload) => {
   const validatedPayload = joi.validate(payload, joiSchema.getMessageById);
 
   await messageValidation.throwErrorIfMessageDoesNotExistInContext(validatedPayload.id, validatedPayload.workspace, validatedPayload.conversation);
 
-  await messageRepository.updateMessageById(validatedPayload.id, { deletedAt: new Date(), isDeleted: true });
+  await messageRepository.updateMessageById(validatedPayload.id, { isDeleted: true, deletedAt: new Date() });
 
   return { deletedId: validatedPayload.id };
 };

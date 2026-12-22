@@ -3,6 +3,9 @@ const Boom = require("@hapi/boom");
 // Repositories
 const websiteRepository = require("./website.repository");
 
+// Common
+const sanitize = require("../../common/utils/sanitize");
+
 // Constants
 const { MESSAGE: message } = require("../../common/constants");
 
@@ -26,8 +29,9 @@ exports.throwErrorIfWebsiteDomainExists = async (workspaceId, domain) => {
 
 exports.throwErrorIfAllowedDomainDoesNotExist = async (websiteId, domain) => {
   const website = await websiteRepository.getWebsiteById(websiteId);
+  const domains = [website?.domain, ...(website?.allowedDomains || [])];
 
-  const isAllowed = website?.allowedDomains?.some((allowedDomain) => allowedDomain === domain);
+  const isAllowed = domains.some((allowed) => sanitize.domainMatches(domain, allowed));
 
   if (!isAllowed) {
     throw Boom.forbidden(message.error.website.allowedDomainNotFound);

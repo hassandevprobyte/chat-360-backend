@@ -25,7 +25,6 @@ const platformRoutes = [
 const workspaceRoutes = [
   { path: "/", resource: MODELS.WORKSPACE, route: require("./workspace/workspace.route") },
   { path: "/attachments", resource: MODELS.ATTACHMENT, route: require("./attachment/attachment.route") },
-  // { path: "/picklists", resource: MODELS.PICKLIST, route: require("./picklist/picklist.route") },
   { path: "/canned-responses", resource: MODELS.CANNED_RESPONSE, route: require("./cannedResponse/cannedResponse.route") },
   { path: "/conversations", resource: MODELS.CONVERSATION, route: require("./conversation/conversation.route") },
   { path: "/faqs", resource: MODELS.FAQ, route: require("./faq/faq.route") },

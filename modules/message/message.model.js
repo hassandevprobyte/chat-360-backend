@@ -56,13 +56,18 @@ const schema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    isDeleted: {
+      type: Boolean,
+      default: false,
+    },
     deletedAt: {
       type: Date,
       default: null,
     },
-    isDeleted: {
-      type: Boolean,
-      default: false,
+    deletedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: MODELS.USER,
+      default: null,
     },
     metadata: {
       type: mongoose.Schema.Types.Mixed,

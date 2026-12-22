@@ -6,7 +6,7 @@ const notificationValidation = require("./notification.validation");
 // Constants
 const { MESSAGE, PLATFORM_ROLES } = require("../../common/constants");
 
-exports.scope = async (authUser) => {
+exports.scope = (authUser) => {
   if (!authUser) {
     throw Boom.forbidden(MESSAGE.error.auth.forbidden);
   }

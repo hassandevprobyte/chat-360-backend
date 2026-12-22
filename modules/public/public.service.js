@@ -242,6 +242,7 @@ exports.startConversation = async (payload) => {
   if (created) {
     await conversationHelpers.announceUnassignedConversation({
       conversation: updatedConversation,
+      workspace,
       preview: messageHelpers.buildPreview(message),
     });
   }
@@ -302,7 +303,6 @@ exports.getMessages = async (payload) => {
   const filters = {
     workspace: String(workspace?._id),
     conversation: String(conversation?._id),
-    visitor: String(visitor?._id),
   };
 
   const messages = await messageService.getAllMessages(filters);
@@ -389,7 +389,7 @@ exports.readConversation = async (payload) => {
     { readAt: now },
   );
 
-  await conversationRepository.updateConversationById(String(conversation?._id), {
+  const updatedConversation = await conversationRepository.updateConversationById(String(conversation?._id), {
     $set: { visitorUnreadCount: 0, visitorLastReadAt: now },
   });
 

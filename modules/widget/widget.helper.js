@@ -79,8 +79,26 @@ exports.requestOriginHost = (req) => {
   return origin ? sanitize.originToHost(origin) : null;
 };
 
+exports.isOriginAllowed = (website, originHost) => {
+  const domains = [website.domain, ...(website.allowedDomains || [])];
+
+  return domains.some((allowed) => sanitize.domainMatches(originHost, allowed));
+};
+
 exports.assertOriginAllowed = async (website, req) => {
+  if (!website) {
+    throw Boom.badRequest("Website is required");
+  }
+
+  if (website?.settings && website?.settings?.enforceOriginCheck === false) {
+    return true;
+  }
+
   const origin = exports.requestOriginHost(req);
+
+  if (!origin) {
+    throw Boom.badRequest("Origin is required");
+  }
 
   await websiteValidation.throwErrorIfAllowedDomainDoesNotExist(website._id, origin);
 

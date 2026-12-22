@@ -1,4 +1,4 @@
-const allowedOrigins = ["*", "http://localhost:5176", "https://2w5fh366-5176.inc1.devtunnels.ms", "http://localhost:4176", , "https://2w5fh366-4176.inc1.devtunnels.ms"];
+const allowedOrigins = ["http://localhost:5176", "http://localhost:4176", "https://2w5fh366-5176.inc1.devtunnels.ms", "https://2w5fh366-4176.inc1.devtunnels.ms"];
 
 const corsOptions = {
   origin: (origin, callback) => {
@@ -9,6 +9,8 @@ const corsOptions = {
     }
   },
   credentials: true,
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization", "X-Request-Id"],
   optionsSuccessStatus: 200,
 };
 

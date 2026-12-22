@@ -8,14 +8,14 @@ const conversationRepository = require("../../modules/conversation/conversation.
 
 // Realtime
 const presence = require("../presence");
-const emitter = require("../emitters");
+const emitters = require("../emitters");
 
 // Commons
 const sanitize = require("../../common/utils/sanitize");
 const { MESSAGE, SOCKET_EVENTS, SOCKET_ROOMS } = require("../../common/constants");
 const { isObjectId, idEquals } = require("../../common/utils/objectId");
 
-exports.registerWidgetHandlers = (io, socket) => {
+module.exports = (io, socket) => {
   const { workspace, visitor } = socket.data;
 
   if (!workspace || !visitor) {
@@ -40,7 +40,7 @@ exports.registerWidgetHandlers = (io, socket) => {
   };
 
   const relayTyping = (event) => {
-    async ({ conversationId } = {}) => {
+    return async ({ conversationId } = {}) => {
       try {
         const conversation = await ownsConversation(conversationId);
         if (!conversation) {
@@ -53,8 +53,8 @@ exports.registerWidgetHandlers = (io, socket) => {
           name: visitor?.name || null,
         };
 
-        emitter.toConversation(conversation?._id, event, payload);
-        emitter.toWorkspace(workspace?._id, event, payload);
+        emitters.toConversation(conversation?._id, event, payload);
+        emitters.toWorkspace(workspace?._id, event, payload);
       } catch (error) {
         console.error(`[Socket] error:`, error);
       }
@@ -89,7 +89,7 @@ exports.registerWidgetHandlers = (io, socket) => {
       await presence.setVisitorOnline(workspace?._id, visitor?._id).catch(() => {});
 
       if (updatePayload.currentPage) {
-        emitter.toWorkspace(workspace?._id, SOCKET_EVENTS.VISITOR_UPDATED, {
+        emitters.toWorkspace(workspace?._id, SOCKET_EVENTS.VISITOR_UPDATED, {
           visitorId: String(visitor?._id),
           currentPage: updatePayload.currentPage,
         });
@@ -128,7 +128,7 @@ exports.registerWidgetHandlers = (io, socket) => {
         isOnline: false,
       });
 
-      emitter.toWorkspace(String(workspace?._id), SOCKET_EVENTS.VISITOR_OFFLINE, { visitorId: String(visitor?._id) });
+      emitters.toWorkspace(String(workspace?._id), SOCKET_EVENTS.VISITOR_OFFLINE, { visitorId: String(visitor?._id) });
     } catch (error) {
       console.error(`[Socket] error:`, error);
     }

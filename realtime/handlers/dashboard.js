@@ -5,7 +5,7 @@ const conversationValidation = require("../../modules/conversation/conversation.
 
 // Realtime
 const presence = require("../presence");
-const emitter = require("../emitters");
+const emitters = require("../emitters");
 const { joinWorkspace } = require("../auth");
 
 // Commons
@@ -69,7 +69,7 @@ module.exports = (io, socket) => {
 
     await presence.clearStatus(workspaceId, userId);
 
-    emitter.toWorkspace(workspaceId, SOCKET_EVENTS.AGENT_OFFLINE, {
+    emitters.toWorkspace(workspaceId, SOCKET_EVENTS.AGENT_OFFLINE, {
       userId,
       name: user.name,
       status: STATUSES.PRESENCE.OFFLINE,
@@ -139,7 +139,7 @@ module.exports = (io, socket) => {
 
       const avatar = user.avatar?.filePath ? `${env.BASE_URL}/${user.avatar.filePath}` : "";
 
-      emitter.toWorkspace(workspaceId, SOCKET_EVENTS.AGENT_ONLINE, {
+      emitters.toWorkspace(workspaceId, SOCKET_EVENTS.AGENT_ONLINE, {
         userId,
         name: user.name,
         avatar,
@@ -280,7 +280,7 @@ module.exports = (io, socket) => {
 
         // The visitor connected to this conversation.
         if (conversation.visitorId) {
-          emitter.toVisitor(conversation.visitorId, event, {
+          emitters.toVisitor(conversation.visitorId, event, {
             conversationId,
             agent: {
               name: user.name,
@@ -310,7 +310,7 @@ module.exports = (io, socket) => {
 
       await presence.setStatus(workspaceId, userId, status);
 
-      emitter.toWorkspace(workspaceId, presenceEvents[status], {
+      emitters.toWorkspace(workspaceId, presenceEvents[status], {
         userId,
         name: user.name,
         status,

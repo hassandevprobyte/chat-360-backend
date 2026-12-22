@@ -56,7 +56,7 @@ exports.transformMessage = (message) => {
       isIdentified: visitor?.isIdentified || null,
       isOnline: visitor?.isOnline || null,
     },
-    senderType: senderType || null,
+    senderType: message?.senderType || null,
     type: message?.type || null,
     content: message?.content || null,
     attachments: attachments.map((attachment) => `${env.BASE_URL}/${attachment?.filePath}`) || [],
