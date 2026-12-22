@@ -46,6 +46,7 @@ exports.getConversationById = asyncHandler(async (req, res) => {
   await conversationScope.authorizeByScope(req.context?.user, req.context?.workspace?._id, req.params.id);
 
   const payload = {
+    user: req.context?.user?._id,
     workspace: req.context?.workspace?._id,
     id: req.params.id,
   };
@@ -130,6 +131,7 @@ exports.deleteConversation = asyncHandler(async (req, res) => {
   await conversationScope.authorizeByScope(req.context?.user, req.context?.workspace?._id, req.params.id);
 
   const payload = {
+    user: req.context?.user?._id,
     workspace: req.context?.workspace?._id,
     id: req.params.id,
   };

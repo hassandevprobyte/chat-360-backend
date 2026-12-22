@@ -30,7 +30,7 @@ const fail = (cb, error) => {
   });
 };
 
-module.exports = (io, socket) => {
+module.exports = async (io, socket) => {
   const { user } = socket.data;
 
   if (!user) {
@@ -54,7 +54,7 @@ module.exports = (io, socket) => {
   };
 
   // Personal room for this user's notifications and other user-level events.
-  Promise.resolve(socket.join(SOCKET_ROOMS.user(userId))).catch((error) => {
+  await Promise.resolve(socket.join(SOCKET_ROOMS.user(userId))).catch((error) => {
     console.error("[Socket] User room join error:", error);
   });
 

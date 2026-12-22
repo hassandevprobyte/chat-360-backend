@@ -15,7 +15,7 @@ const sanitize = require("../../common/utils/sanitize");
 const { MESSAGE, SOCKET_EVENTS, SOCKET_ROOMS } = require("../../common/constants");
 const { isObjectId, idEquals } = require("../../common/utils/objectId");
 
-module.exports = (io, socket) => {
+module.exports = async (io, socket) => {
   const { workspace, visitor } = socket.data;
 
   if (!workspace || !visitor) {
@@ -23,7 +23,7 @@ module.exports = (io, socket) => {
   }
 
   socket.join(SOCKET_ROOMS.visitor(visitor?._id));
-  presence.setVisitorOnline(workspace?._id, visitor?._id).catch(() => {});
+  await presence.setVisitorOnline(workspace?._id, visitor?._id).catch(() => {});
 
   const ownsConversation = async (conversationId) => {
     if (!isObjectId(conversationId)) {

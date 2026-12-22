@@ -16,14 +16,22 @@ const initRealtime = async (httpServer) => {
   const io = createSocketServer(httpServer);
   io.use(socketAuth);
 
-  io.on("connection", (socket) => {
+  io.on("connection", async (socket) => {
     const type = socket.data.type;
     console.log({ socketId: socket.id, type }, "Socket connected".bgGreen.black);
 
-    if (type === TYPES.SOCKET.WIDGET) {
-      registerWidgetHandlers(io, socket);
-    } else {
-      registerDashboardHandlers(io, socket);
+    switch (type) {
+      case TYPES.SOCKET.WIDGET:
+        await registerWidgetHandlers(io, socket);
+        break;
+
+      case TYPES.SOCKET.DASHBOARD:
+        await registerDashboardHandlers(io, socket);
+        break;
+
+      default:
+        socket.disconnect(true);
+        return;
     }
 
     socket.on("error", (err) => console.log({ err, socketId: socket.id }, "Socket error".bgRed.black));

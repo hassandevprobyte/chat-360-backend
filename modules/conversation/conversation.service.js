@@ -21,7 +21,7 @@ const messageValidation = require("../message/message.validation");
 const conversationHelpers = require("./conversation.helper");
 
 // Commons
-const { STATUSES } = require("../../common/constants");
+const { STATUSES, TYPES } = require("../../common/constants");
 const sanitize = require("../../common/utils/sanitize");
 
 exports.getAllConversations = async (filters) => {
@@ -44,6 +44,26 @@ exports.getConversationsWithPagination = async (payload) => {
 
 exports.getConversationById = async (payload) => {
   const validatedPayload = joi.validate(payload, joiSchema.getConversationById);
+
+  const conversation = await conversationValidation.throwErrorIfConversationDoesNotExistInContextOfWorkspace(validatedPayload.id, validatedPayload.workspace);
+
+  if (conversation?.sender && String(conversation?.sender?._id) === validatedPayload.user) {
+    const now = new Date();
+
+    await messageRepository.bulkUpdateMessages(
+      {
+        workspace: validatedPayload.workspace,
+        conversation: validatedPayload.id,
+        senderType: { $in: [TYPES.SENDER.VISITOR, TYPES.SENDER.SYSTEM] },
+        sender: validatedPayload.user,
+      },
+      { readAt: now },
+    );
+
+    await exports.updateConversation({ id: conversation?._id, agentUnreadCount: 0, agentLastReadAt: now });
+  } else {
+    return conversation;
+  }
 
   return conversationValidation.throwErrorIfConversationDoesNotExistInContextOfWorkspace(validatedPayload.id, validatedPayload.workspace);
 };
@@ -184,15 +204,15 @@ exports.updateConversation = async (payload) => {
     updatePayload.closedAt = now;
   }
 
-  if (validatedPayload.messageCount && validatedPayload.messageCount !== existingConversation?.messageCount) {
+  if (validatedPayload.messageCount !== undefined && validatedPayload.messageCount !== existingConversation?.messageCount) {
     updatePayload.messageCount = validatedPayload.messageCount;
   }
 
-  if (validatedPayload.visitorUnreadCount && validatedPayload.visitorUnreadCount !== existingConversation?.visitorUnreadCount) {
+  if (validatedPayload.visitorUnreadCount !== undefined && validatedPayload.visitorUnreadCount !== existingConversation?.visitorUnreadCount) {
     updatePayload.visitorUnreadCount = validatedPayload.visitorUnreadCount;
   }
 
-  if (validatedPayload.agentUnreadCount && validatedPayload.agentUnreadCount !== existingConversation?.agentUnreadCount) {
+  if (validatedPayload.agentUnreadCount !== undefined && validatedPayload.agentUnreadCount !== existingConversation?.agentUnreadCount) {
     updatePayload.agentUnreadCount = validatedPayload.agentUnreadCount;
   }
 

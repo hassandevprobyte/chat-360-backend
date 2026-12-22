@@ -14,7 +14,7 @@ exports.baseSchema = Joi.object({
   conversation: Joi.objectId(),
   senderType: Joi.string().valid(...Object.values(TYPES.SENDER)),
   sender: Joi.objectId().when("senderType", {
-    is: TYPES.SENDER.VISITOR,
+    is: Joi.valid(TYPES.SENDER.VISITOR, TYPES.SENDER.SYSTEM),
     then: Joi.forbidden(),
     otherwise: Joi.required(),
   }),

@@ -11,7 +11,6 @@ const widgetCache = require("../widget/widget.cache");
 // Repositories
 const conversationRepository = require("../conversation/conversation.repository");
 const messageRepository = require("../message/message.repository");
-const visitorRepository = require("../visitor/visitor.repository");
 
 // Validations
 const joi = require("../../config/joi");
@@ -120,7 +119,7 @@ exports.identifyVisitor = async (payload) => {
     visitorValidation.throwErrorIfVisitorDoesNotExistInContext(validatedPayload.visitor, validatedPayload.workspace, validatedPayload.website, validatedPayload.widget),
   ]);
 
-  const updatePayload = { isIdentified: true, lastActiveAt: new Date() };
+  const updatePayload = { id: existingVisitor?._id, workspace: workspace?._id, isIdentified: true, lastActiveAt: new Date() };
 
   if (validatedPayload.title && validatedPayload.title !== existingVisitor?.title) {
     updatePayload.title = cleanText(validatedPayload.title, { maxLength: 120 });
@@ -138,7 +137,7 @@ exports.identifyVisitor = async (payload) => {
     updatePayload.metadata = validatedPayload.metadata;
   }
 
-  const visitor = await visitorRepository.updateVisitorById(String(existingVisitor?._id), updatePayload);
+  const visitor = await visitorService.updateVisitor(updatePayload);
 
   emitters.toWorkspace(String(workspace._id), SOCKET_EVENTS.VISITOR_UPDATED, {
     visitorId: String(visitor._id),
@@ -148,7 +147,11 @@ exports.identifyVisitor = async (payload) => {
     isIdentified: true,
   });
 
-  return visitor;
+  return {
+    success: true,
+    message: `[${env.APP_NAME}] Visitor identified successfully`,
+    data: visitor,
+  };
 };
 
 exports.trackVisitor = async (payload) => {
@@ -162,13 +165,14 @@ exports.trackVisitor = async (payload) => {
   ]);
 
   const now = new Date();
-  const updatePayload = { lastActiveAt: now, lastSeenAt: now, isOnline: true };
+  const updatePayload = { id: existingVisitor?._id, workspace: workspace?._id, lastActiveAt: now, lastSeenAt: now, isOnline: true };
 
   if (validatedPayload.currentPage) {
     updatePayload.currentPage = sanitize.safePageUrl(validatedPayload.currentPage);
   }
 
-  const visitor = await visitorRepository.updateVisitorById(String(existingVisitor?._id), updatePayload);
+  console.log("foo2");
+  const visitor = await visitorService.updateVisitor(updatePayload);
 
   await presence.setVisitorOnline(String(workspace?._id), String(visitor?._id)).catch(() => {});
 
@@ -179,24 +183,34 @@ exports.trackVisitor = async (payload) => {
     });
   }
 
-  return { tracked: true };
+  return {
+    success: true,
+    message: `[${env.APP_NAME}] Visitor tracked successfully`,
+    data: { tracked: true },
+  };
 };
 
 exports.offlineVisitor = async (payload) => {
   const validatedPayload = joi.validate(payload, joiSchema.offlineVisitor);
 
-  const [workspace, website, widget, visitor] = await Promise.all([
+  const [workspace, website, widget, existingVisitor] = await Promise.all([
     workspaceValidation.throwErrorIfWorkspaceDoesNotExist(validatedPayload.workspace),
     websiteValidation.throwErrorIfWebsiteDoesNotExistInContextOfWorkspace(validatedPayload.website, validatedPayload.workspace),
     widgetValidation.throwErrorIfWidgetDoesNotExistInContextOfWorkspaceAndWebsite(validatedPayload.widget, validatedPayload.workspace, validatedPayload.website),
     visitorValidation.throwErrorIfVisitorDoesNotExistInContext(validatedPayload.visitor, validatedPayload.workspace, validatedPayload.website, validatedPayload.widget),
   ]);
 
-  await presence.setVisitorOffline(String(workspace?._id), String(visitor?._id)).catch(() => {});
+  const visitor = await visitorService.updateVisitor({ id: existingVisitor?._id, workspace: workspace?._id, isOnline: false, lastSeenAt: new Date() });
 
-  await visitorRepository.updateVisitorById(String(visitor?._id), { isOnline: false, lastSeenAt: new Date() });
+  await presence.setVisitorOffline(String(workspace?._id), String(existingVisitor?._id)).catch(() => {});
 
-  emitters.toWorkspace(String(workspace?._id), SOCKET_EVENTS.VISITOR_OFFLINE, { visitorId: String(visitor?._id) });
+  emitters.toWorkspace(String(workspace?._id), SOCKET_EVENTS.VISITOR_OFFLINE, { visitorId: String(existingVisitor?._id) });
+
+  return {
+    success: true,
+    message: `[${env.APP_NAME}] Visitor offline successfully`,
+    data: visitor,
+  };
 };
 
 // Conversation
@@ -333,7 +347,7 @@ exports.sendMessage = async (payload) => {
 
   const now = new Date();
 
-  const messagePayload = {
+  const message = await messageService.createMessage({
     workspace: workspace?._id,
     conversation: conversation?._id,
     senderType: TYPES.SENDER.VISITOR,
@@ -341,9 +355,7 @@ exports.sendMessage = async (payload) => {
     type: TYPES.MESSAGE.TEXT,
     content: sanitize.cleanText(validatedPayload.content, { maxLength: 10000 }),
     deliveredAt: now,
-  };
-
-  const message = await messageService.createMessage(messagePayload);
+  });
 
   await conversationService.updateConversation({
     id: conversation?._id,
@@ -389,11 +401,9 @@ exports.readConversation = async (payload) => {
     { readAt: now },
   );
 
-  const updatedConversation = await conversationRepository.updateConversationById(String(conversation?._id), {
-    $set: { visitorUnreadCount: 0, visitorLastReadAt: now },
-  });
+  await conversationService.updateConversation({ id: conversation?._id, workspace: workspace?._id, visitorUnreadCount: 0, visitorLastReadAt: now });
 
-  const emitterPayload = { conversationId: String(conversation._id), readerType: "visitor", readAt: now };
+  const emitterPayload = { conversationId: String(conversation._id), readerType: TYPES.SENDER.VISITOR, readAt: now };
 
   emitters.toConversation(String(conversation._id), SOCKET_EVENTS.MESSAGE_READ, emitterPayload);
   emitters.toWorkspace(String(workspace._id), SOCKET_EVENTS.MESSAGE_READ, emitterPayload);
@@ -426,17 +436,14 @@ exports.closeConversation = async (payload) => {
 
   const now = new Date();
 
-  const messagePayload = {
+  const message = await messageService.createMessage({
     workspace: workspace?._id,
     conversation: conversation?._id,
     senderType: TYPES.SENDER.SYSTEM,
-    visitor: visitor?._id,
     type: TYPES.MESSAGE.SYSTEM,
-    content: "The visitor ended this conversation",
+    content: "This visitor ended the conversation",
     deliveredAt: now,
-  };
-
-  const message = await messageRepository.createMessage(messagePayload);
+  });
 
   const updatedConversation = await conversationService.updateConversation({
     id: conversation?._id,

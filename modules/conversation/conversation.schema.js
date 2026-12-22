@@ -4,6 +4,7 @@ const Joi = require("../../config/joi");
 const { CONVERSATION_PRIORITY, STATUSES } = require("../../common/constants");
 
 exports.getConversationById = Joi.object({
+  user: Joi.objectId().required(),
   workspace: Joi.objectId().required(),
   id: Joi.objectId().required(),
 });
@@ -43,4 +44,4 @@ exports.createConversation = exports.baseSchema
   .fork("lastMessage", (schema) => schema.strip())
   .fork("metadata", (schema) => schema.default({}));
 
-exports.updateConversation = exports.baseSchema.append({ id: Joi.objectId().required() });
+exports.updateConversation = exports.baseSchema.append({ id: Joi.objectId().required() }).fork("workspace", (schema) => schema.required());

@@ -103,7 +103,7 @@ exports.createVisitor = async (payload, req) => {
 
   emitters.toWorkspace(validatedPayload.workspace, SOCKET_EVENTS.VISITOR_ONLINE, {
     visitorId: String(visitor._id),
-    name: visitor.name || null,
+    title: visitor.title || null,
     currentPage: visitor.currentPage || null,
   });
 

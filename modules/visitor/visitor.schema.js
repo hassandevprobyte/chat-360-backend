@@ -26,9 +26,9 @@ exports.baseSchema = Joi.object({
   lastActiveAt: Joi.date(),
   isOnline: Joi.boolean(),
   sessionCount: Joi.number().integer().min(0),
-  metadata: Joi.object().unknown(true).default({}),
+  metadata: Joi.object(),
 });
 
 exports.createVisitor = exports.baseSchema.fork(["workspace", "website"], (schema) => schema.required()).fork("metadata", (schema) => schema.default({}));
 
-exports.updateVisitor = exports.baseSchema.append({ id: Joi.objectId().required() });
+exports.updateVisitor = exports.baseSchema.append({ id: Joi.objectId().required() }).fork("workspace", (schema) => schema.required());
