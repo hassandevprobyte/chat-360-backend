@@ -10,6 +10,7 @@ exports.MODELS = Object.freeze({
   NOTIFICATION: "Notification",
   PICKLIST: "Picklist",
   ROLE: "Role",
+  SESSION: "Session",
   TAG: "Tag",
   USER: "User",
   VISITOR: "Visitor",
@@ -252,6 +253,10 @@ exports.MESSAGE = Object.freeze({
       notFound: "Role not found",
       titleExists: "Role title already exists",
       assignedOnUser: "Role is assigned on user",
+    },
+    session: {
+      notFound: "Session not found",
+      alreadyExists: "Session already exists",
     },
     tag: {
       notFound: "Tag not found",

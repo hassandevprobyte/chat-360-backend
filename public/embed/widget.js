@@ -24,14 +24,14 @@
   const script = document.currentScript;
 
   if (!script) {
-    console.error("[Chat360] Unable to identify widget script.");
+    console.error("[chat360] Unable to identify widget script.");
     return;
   }
 
   const publicKey = script.getAttribute(SCRIPT_ATTRIBUTE);
 
   if (!publicKey) {
-    console.error("[Chat360] Missing widget public key.");
+    console.error("[chat360] Missing widget public key.");
     return;
   }
 
@@ -66,7 +66,7 @@
 
   // Helpers
   const logError = (message, error) => {
-    console.error(`[Chat360] ${message}`, error || "");
+    console.error(`[chat360] ${message}`, error || "");
   };
 
   const getResponseData = (result) => {

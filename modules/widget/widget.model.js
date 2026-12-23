@@ -1,6 +1,9 @@
 const mongoose = require("mongoose");
 
-// Constants
+// Environment Variables
+const env = require("../../config/env")
+
+// Commons
 const { LOCALES, MODELS, TIMEZONE, WIDGET } = require("../../common/constants");
 
 const preChatFieldSchema = {
@@ -183,7 +186,7 @@ const widgetSettingsSchema = {
     },
     text: {
       type: String,
-      default: "Powered by Chat360",
+      default: `Powered by ${env.APP_NAME}`,
     },
     url: {
       type: String,

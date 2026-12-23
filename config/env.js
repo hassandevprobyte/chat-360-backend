@@ -5,7 +5,7 @@ const Joi = require("./joi");
 const envSchema = Joi.object({
   NODE_ENV: Joi.string().valid("development", "production", "test").default("development"),
   PORT: Joi.number().default(5000),
-  APP_NAME: Joi.string().default("chat360"),
+  APP_NAME: Joi.string().required(),
   BASE_URL: Joi.string().uri().required(),
   API_URL: Joi.string().uri().required(),
   APP_URL: Joi.string().uri().required(),

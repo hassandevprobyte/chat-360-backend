@@ -1,5 +1,8 @@
 const Joi = require("../../config/joi");
 
+// Environment Variables
+const env = require("../../config/env");
+
 // Constants
 const { LOCALES, TIMEZONE, WIDGET } = require("../../common/constants");
 
@@ -86,7 +89,7 @@ exports.baseSchema = Joi.object({
     }),
     branding: Joi.object({
       showBranding: Joi.boolean().default(true),
-      text: Joi.string().trim().lowercase().min(2).max(255).default("Powered by Chat360"),
+      text: Joi.string().trim().lowercase().min(2).max(255).default(`Powered by ${env.APP_NAME}`),
       url: Joi.string().uri().allow(null).default(null),
     }),
     faqs: Joi.array().items(Joi.objectId()).max(10),
