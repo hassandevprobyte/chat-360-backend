@@ -2,24 +2,24 @@
 const webhookSubscriptionRepository = require("../../modules/webhookSubscription/webhookSubscription.repository");
 
 // Jobs
-const queue = require("../queue");
+const queue = require("../queues");
 
 // Commons
 const { JOBS, QUEUES } = require("../../common/constants");
 const generators = require("../../common/generators");
 
-exports.publish = async ({ workspaceId, websiteId, event, data }) => {
+exports.publish = async ({ workspace, website, event, data }) => {
   try {
-    const webhookSubscriptions = await webhookSubscriptionRepository.getActiveWebhookSubscriptions(workspaceId, websiteId, event);
+    const webhookSubscriptions = await webhookSubscriptionRepository.getActiveWebhookSubscriptions(workspace?._id, website?._id, event);
 
     if (!webhookSubscriptions.length) {
       return [];
     }
 
     const jobs = await Promise.all(
-      webhookSubscriptions.map((subscription) =>
-        queue.enqueue(QUEUES.WEBHOOKS, JOBS.DELIVER_WEBHOOK, {
-          webhookSubscriptionId: subscription._id,
+      webhookSubscriptions.map((webhookSubscription) =>
+        queue.enqueue(QUEUES.WEBHOOK, JOBS.DELIVER_WEBHOOK, {
+          webhookSubscriptionId: webhookSubscription._id,
           event,
           data,
           eventId: generators.generateRandomToken(),

@@ -12,7 +12,7 @@ const { QUEUES } = require("../../common/constants");
 const workers = new Map();
 
 exports.PROCESSORS = {
-  [QUEUES.WEBHOOKS]: {
+  [QUEUES.WEBHOOK]: {
     processor: require("../processors/webhook.processor"),
     concurrency: env.WORKER.CONCURRENCY,
   },
@@ -42,8 +42,8 @@ exports.createWorkers = ({ which = Object.keys(exports.PROCESSORS) } = {}) => {
     const { processor, concurrency } = config;
 
     const worker = new Worker(name, processor, {
-      connection: redis.getRedis("workers"),
-      prefix: `${redis.redisKey("workers")}`,
+      connection: redis.getRedis(),
+      prefix: `${redis.redisKey("bullmq")}`,
       concurrency,
     });
 

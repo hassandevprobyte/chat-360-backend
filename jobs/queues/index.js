@@ -35,8 +35,8 @@ exports.getQueue = (queueName) => {
   if (!queues.has(queueName)) {
     const queue = new Queue(queueName, {
       ...DEFAULT_OPTIONS,
-      connection: redis.getRedis("queues"),
-      prefix: `${redis.redisKey("queues")}`,
+      connection: redis.getRedis(),
+      prefix: `${redis.redisKey("bullmq")}`,
     });
 
     queues.set(queueName, queue);

@@ -12,15 +12,16 @@ const websiteValidation = require("../website/website.validation");
 const workspaceValidation = require("../workspace/workspace.validation");
 const widgetValidation = require("../widget/widget.validation");
 
-// Common
-const generators = require("../../common/generators");
-const { SOCKET_EVENTS } = require("../../common/constants");
-
 // Realtime
 const presence = require("../../realtime/presence");
 const emitters = require("../../realtime/emitters");
 
-// Utils
+// Jobs
+const webhookHandler = require("../../jobs/handlers/webhook.handler");
+
+// Common
+const generators = require("../../common/generators");
+const { SOCKET_EVENTS, WEBHOOK_EVENTS } = require("../../common/constants");
 const { cleanText, safePageUrl } = require("../../common/utils/sanitize");
 
 exports.getAllVisitors = async (filters) => {
@@ -49,7 +50,7 @@ exports.createVisitor = async (payload, req) => {
 
   const now = new Date();
 
-  await Promise.all([
+  const [workspace, website] = await Promise.all([
     workspaceValidation.throwErrorIfWorkspaceDoesNotExist(validatedPayload.workspace),
     websiteValidation.throwErrorIfWebsiteDoesNotExistInContextOfWorkspace(validatedPayload.website, validatedPayload.workspace),
   ]);
@@ -105,6 +106,13 @@ exports.createVisitor = async (payload, req) => {
     visitorId: String(visitor._id),
     title: visitor.title || null,
     currentPage: visitor.currentPage || null,
+  });
+
+  await webhookHandler.publish({
+    workspace,
+    website,
+    event: WEBHOOK_EVENTS.VISITOR_CREATED,
+    data: visitor,
   });
 
   return visitor;
