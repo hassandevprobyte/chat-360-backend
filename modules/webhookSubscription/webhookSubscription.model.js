@@ -65,6 +65,7 @@ const schema = new mongoose.Schema(
   },
 );
 
-schema.index({ workspace: 1, scope: 1, isActive: 1, deletedAt: 1 });
+schema.index({ secret: 1 }, { unique: true });
+schema.index({ workspace: 1, website: 1, isActive: 1, events: 1 });
 
 module.exports = mongoose.model(MODELS.WEBHOOK_SUBSCRIPTION, schema);

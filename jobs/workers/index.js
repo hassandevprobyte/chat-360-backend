@@ -6,30 +6,16 @@ const env = require("../../config/env");
 // Configs
 const redis = require("../../config/redis");
 
-// Constants
-const { QUEUE_NAMES } = require("../../common/constants");
+// Commons
+const { QUEUES } = require("../../common/constants");
 
 const workers = new Map();
 
 exports.PROCESSORS = {
-  // [QUEUE_NAMES.EMAIL]: {
-  //   processor: () => {
-  //     return true;
-  //   },
-  //   concurrency: env.WORKER.CONCURRENCY,
-  // },
-  // [QUEUE_NAMES.NOTIFICATIONS]: {
-  //   processor: () => {
-  //     return true;
-  //   },
-  //   concurrency: env.WORKER.CONCURRENCY,
-  // },
-  // [QUEUE_NAMES.CLEANUP]: {
-  //   processor: () => {
-  //     return true;
-  //   },
-  //   concurrency: 1,
-  // },
+  [QUEUES.WEBHOOKS]: {
+    processor: require("../processors/webhook.processor"),
+    concurrency: env.WORKER.CONCURRENCY,
+  },
 };
 
 exports.createWorkers = ({ which = Object.keys(exports.PROCESSORS) } = {}) => {

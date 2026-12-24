@@ -12,7 +12,7 @@ const websiteValidation = require("../website/website.validation");
 
 // Commons
 const generators = require("../../common/generators");
-const hashing = require("../../common/utils/hashing");
+const encryption = require("../../common/utils/encryption");
 const sanitize = require("../../common/utils/sanitize");
 
 exports.getAllWebhookSubscriptions = async (filters) => {
@@ -55,7 +55,7 @@ exports.createWebhookSubscription = async (payload) => {
   const secret = generators.generateRandomToken({ prefix: "webhook", bytes: 128, encoding: "base64url" });
 
   validatedPayload.url = sanitize.safePageUrl(validatedPayload.url);
-  validatedPayload.secret = hashing.hash(secret);
+  validatedPayload.secret = encryption.encrypt(secret);
 
   return webhookSubscriptionRepository.createWebhookSubscription(validatedPayload);
 };

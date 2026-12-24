@@ -177,13 +177,15 @@ exports.VERIFICATION_METHODS = Object.freeze({
   FILE_UPLOAD: "file_upload",
 });
 
-exports.QUEUE_NAMES = Object.freeze({
+exports.QUEUES = Object.freeze({
+  WEBHOOK: "webhook",
   EMAIL: "email",
   NOTIFICATIONS: "notifications",
   CLEANUP: "cleanup",
 });
 
-exports.JOB_NAMES = Object.freeze({
+exports.JOBS = Object.freeze({
+  DELIVER_WEBHOOK: "deliver-webhook",
   SEND_EMAIL: "send-email",
   DISPATCH_NOTIFICATION: "dispatch-notification",
   CLEANUP_EXPIRED_SESSIONS: "cleanup-expired-sessions",
