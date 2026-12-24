@@ -18,8 +18,9 @@ const visitorHelpers = require("../modules/visitor/visitor.helper");
 // Environment Variables
 const env = require("../config/env");
 
-// Constants
+// Commons
 const { MESSAGE, PERMISSIONS, PLATFORM_ROLES, STATUSES, TYPES } = require("../common/constants");
+const authHelpers = require("../common/helpers/authHelper");
 
 exports.joinWorkspace = async (socket, workspaceId) => {
   const { user } = socket.data;
@@ -69,19 +70,17 @@ exports.joinWorkspace = async (socket, workspaceId) => {
 const authenticateDashboard = async (socket) => {
   const cookies = parseCookie(socket.handshake.headers.cookie) || "";
 
-  const accessToken = cookies.accessToken;
-
-  if (!accessToken) {
+  if (!cookies) {
     throw Boom.unauthorized(MESSAGE.error.auth.unauthorized);
   }
 
-  const [scheme, token] = accessToken.split(" ");
+  const token = cookies.accessToken;
 
-  if (scheme !== "Bearer" || !token) {
+  if (!token) {
     throw Boom.unauthorized(MESSAGE.error.auth.unauthorized);
   }
 
-  const decoded = jwt.verify(token, env.JWT.ACCESS_TOKEN_SECRET);
+  const decoded = authHelpers.verifyToken({ token, secret: env.JWT.ACCESS_TOKEN_SECRET, audience: TYPES.JWT_AUDIENCE.DASHBOARD, type: TYPES.JWT_TOKEN.ACCESS });
 
   const user = await userValidation.throwErrorIfUserDoesNotExist(decoded.id);
 
@@ -103,9 +102,9 @@ const authenticateWidget = async (socket) => {
     throw Boom.unauthorized(MESSAGE.error.auth.unauthorized);
   }
 
-  const payload = visitorHelpers.verifyVisitorToken(token);
+  const decoded = authHelpers.verifyToken({ token, secret: env.JWT.WIDGET_TOKEN_SECRET, audience: TYPES.JWT_AUDIENCE.WIDGET, type: TYPES.JWT_TOKEN.VISITOR });
 
-  const { widget, website, workspace } = await widgetHelpers.resolveByIds(payload);
+  const { widget, website, workspace } = await widgetHelpers.resolveByIds(decoded);
 
   const originHost = widgetHelpers.requestOriginHost({
     get: (header) => socket.handshake.headers[header.toLowerCase()],
@@ -113,9 +112,9 @@ const authenticateWidget = async (socket) => {
 
   await websiteValidation.throwErrorIfAllowedDomainDoesNotExist(String(website._id), originHost);
 
-  const visitor = await visitorValidation.throwErrorIfVisitorDoesNotExistInContextOfWorkspace(payload.sub, workspace._id);
+  const visitor = await visitorValidation.throwErrorIfVisitorDoesNotExistInContextOfWorkspace(decoded.sub, workspace._id);
 
-  if (visitor.anonymousId !== payload.aid) {
+  if (visitor.anonymousId !== decoded.aid) {
     throw Boom.unauthorized(MESSAGE.error.visitor.sessionExpired);
   }
 

@@ -16,6 +16,7 @@ const envSchema = Joi.object({
   REDIS_PREFIX: Joi.string().required(),
   REDIS_DISABLED: Joi.boolean().truthy("true", "1").falsy("false", "0").default(false),
 
+  JWT_SIGNATURE_ALGORITHM: Joi.string().required(),
   JWT_ACCESS_TOKEN_SECRET: Joi.string().required(),
   JWT_ACCESS_TOKEN_EXPIRES_IN: Joi.string().required(),
   JWT_REFRESH_TOKEN_SECRET: Joi.string().required(),
@@ -94,6 +95,7 @@ const env = {
     DISABLED: envVars.REDIS_DISABLED,
   },
   JWT: {
+    SIGNATURE_ALGORITHM: envVars.JWT_SIGNATURE_ALGORITHM,
     ACCESS_TOKEN_SECRET: envVars.JWT_ACCESS_TOKEN_SECRET,
     ACCESS_TOKEN_EXPIRES_IN: envVars.JWT_ACCESS_TOKEN_EXPIRES_IN,
     REFRESH_TOKEN_SECRET: envVars.JWT_REFRESH_TOKEN_SECRET,

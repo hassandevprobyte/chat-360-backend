@@ -20,11 +20,12 @@ const userValidation = require("../user/user.validation");
 const env = require("../../config/env");
 
 // Heplers
-const authHelpers = require("./auth.helper");
+const userHelpers = require("../user/user.helper");
 
 // Commons
-const { PLATFORM_ROLES } = require("../../common/constants");
+const { PLATFORM_ROLES, TYPES } = require("../../common/constants");
 const emailHelpers = require("../../common/helpers/emailHelpers");
+const authHelpers = require("../../common/helpers/authHelper");
 
 exports.signup = async (payload) => {
   const validatedPayload = joi.validate(payload, joiSchema.signup);
@@ -38,7 +39,6 @@ exports.signup = async (payload) => {
     role: PLATFORM_ROLES.USER,
   };
   const user = await userService.createUser(userPayload);
-  delete user.password;
 
   await workspaceService.createWorkspace({ createdBy: user._id });
 
@@ -76,10 +76,9 @@ exports.signup = async (payload) => {
   //   await emailHelpers.sendMail(emailMessage, smtp);
   // }
 
-  const { _id, ...userData } = user.toObject();
-  userData.id = user._id;
+  const userData = userHelpers.transformUser(user);
 
-  if (userData.role !== PLATFORM_ROLES.SUPER_ADMIN) {
+  if (userData?.role !== PLATFORM_ROLES.SUPER_ADMIN) {
     if (validatedPayload.invitation) {
       try {
         await invitationService.acceptInvitation({
@@ -91,12 +90,27 @@ exports.signup = async (payload) => {
       }
     }
 
-    userData.workspaces = await authHelpers.getUserWorkspaces(userData.id);
+    userData.workspaces = await userHelpers.getUserWorkspaces(userData?.id);
   }
 
   // Tokens
-  const accessToken = `Bearer ${jwt.sign({ id: userData.id }, env.JWT.ACCESS_TOKEN_SECRET, { expiresIn: env.JWT.ACCESS_TOKEN_EXPIRES_IN })}`;
-  const refreshToken = `Bearer ${jwt.sign({ id: userData.id }, env.JWT.REFRESH_TOKEN_SECRET, { expiresIn: env.JWT.REFRESH_TOKEN_EXPIRES_IN })}`;
+  const accessToken = authHelpers.signToken({
+    payload: { id: userData?.id },
+    secret: env.JWT.ACCESS_TOKEN_SECRET,
+    expiresIn: env.JWT.ACCESS_TOKEN_EXPIRES_IN,
+    audience: TYPES.JWT_AUDIENCE.DASHBOARD,
+    subject: String(userData?.id),
+    type: TYPES.JWT_TOKEN.ACCESS,
+  });
+
+  const refreshToken = authHelpers.signToken({
+    payload: { id: userData?.id },
+    secret: env.JWT.REFRESH_TOKEN_SECRET,
+    expiresIn: env.JWT.REFRESH_TOKEN_EXPIRES_IN,
+    audience: TYPES.JWT_AUDIENCE.DASHBOARD,
+    subject: String(userData?.id),
+    type: TYPES.JWT_TOKEN.ACCESS,
+  });
 
   return { user: userData, accessToken, refreshToken };
 };
@@ -181,15 +195,11 @@ exports.login = async (payload) => {
   const validatedPayload = joi.validate(payload, joiSchema.login);
 
   const user = await authValidation.throwErrorIfUserEmailDoesNotExist(validatedPayload.email);
+  await authValidation.throwErrorIfPasswordIncorrect(validatedPayload.password, user._id);
 
-  authValidation.throwErrorIfUserIsInactive(user);
-  await authValidation.throwErrorIfPasswordIncorrect(validatedPayload.password, user.password);
-  delete user.password;
+  const userData = userHelpers.transformUser(user);
 
-  const { _id, ...userData } = user.toObject();
-  userData.id = user._id;
-
-  if (user.role !== PLATFORM_ROLES.SUPER_ADMIN) {
+  if (userData.role !== PLATFORM_ROLES.SUPER_ADMIN) {
     if (validatedPayload.invitation) {
       try {
         await invitationService.acceptInvitation({
@@ -201,26 +211,53 @@ exports.login = async (payload) => {
       }
     }
 
-    userData.workspaces = await authHelpers.getUserWorkspaces(userData?.id);
+    userData.workspaces = await userHelpers.getUserWorkspaces(userData?.id);
   }
 
   // Tokens
-  const accessToken = `Bearer ${jwt.sign({ id: userData?.id }, env.JWT.ACCESS_TOKEN_SECRET, { expiresIn: "7d" })}`;
-  const refreshToken = `Bearer ${jwt.sign({ id: userData?.id }, env.JWT.REFRESH_TOKEN_SECRET, { expiresIn: "30d" })}`;
+  const accessToken = authHelpers.signToken({
+    payload: { id: userData?.id },
+    secret: env.JWT.ACCESS_TOKEN_SECRET,
+    expiresIn: env.JWT.ACCESS_TOKEN_EXPIRES_IN,
+    audience: TYPES.JWT_AUDIENCE.DASHBOARD,
+    subject: String(userData?.id),
+    type: TYPES.JWT_TOKEN.ACCESS,
+  });
+
+  const refreshToken = authHelpers.signToken({
+    payload: { id: userData?.id },
+    secret: env.JWT.REFRESH_TOKEN_SECRET,
+    expiresIn: env.JWT.REFRESH_TOKEN_EXPIRES_IN,
+    audience: TYPES.JWT_AUDIENCE.DASHBOARD,
+    subject: String(userData?.id),
+    type: TYPES.JWT_TOKEN.ACCESS,
+  });
 
   return { user: userData, accessToken, refreshToken };
 };
 
 exports.refresh = async (refreshToken) => {
-  const token = authValidation.throwErrorIfRefreshTokenIsInvalid(refreshToken);
+  const token = authValidation.throwErrorIfRefreshTokenDoesNotExist(refreshToken);
 
-  const decoded = jwt.verify(token, env.JWT.REFRESH_TOKEN_SECRET);
+  const decoded = authHelpers.verifyToken({
+    token,
+    secret: env.JWT.REFRESH_TOKEN_SECRET,
+    audience: TYPES.JWT_AUDIENCE.DASHBOARD,
+    type: TYPES.JWT_TOKEN.ACCESS,
+  });
 
   const user = await userValidation.throwErrorIfUserDoesNotExist(decoded.id);
 
   authValidation.throwErrorIfUserIsInactive(user);
 
-  const accessToken = `Bearer ${jwt.sign({ id: user._id }, env.JWT.ACCESS_TOKEN_SECRET, { expiresIn: env.JWT.ACCESS_TOKEN_EXPIRES_IN })}`;
+  const accessToken = authHelpers.signToken({
+    payload: { id: user?.id },
+    secret: env.JWT.ACCESS_TOKEN_SECRET,
+    expiresIn: env.JWT.ACCESS_TOKEN_EXPIRES_IN,
+    audience: TYPES.JWT_AUDIENCE.DASHBOARD,
+    subject: String(user?.id),
+    type: TYPES.JWT_TOKEN.ACCESS,
+  });
 
   return { accessToken };
 };

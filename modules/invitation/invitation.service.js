@@ -1,4 +1,3 @@
-const Boom = require("@hapi/boom");
 const lodash = require("lodash");
 
 // Services

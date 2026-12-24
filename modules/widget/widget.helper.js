@@ -63,11 +63,11 @@ exports.resolveByPublicKey = async (publicKey) => {
   return { widget, website, workspace };
 };
 
-exports.resolveByIds = async ({ ws, site, wid }) => {
+exports.resolveByIds = async ({ workspaceId, websiteId, widgetId }) => {
   const [workspace, website, widget] = await Promise.all([
-    workspaceValidation.throwErrorIfWorkspaceDoesNotExist(ws),
-    websiteValidation.throwErrorIfWebsiteDoesNotExistInContextOfWorkspace(site, ws),
-    widgetValidation.throwErrorIfWidgetDoesNotExistInContextOfWorkspaceAndWebsite(wid, ws, site),
+    workspaceValidation.throwErrorIfWorkspaceDoesNotExist(workspaceId),
+    websiteValidation.throwErrorIfWebsiteDoesNotExistInContextOfWorkspace(websiteId, workspaceId),
+    widgetValidation.throwErrorIfWidgetDoesNotExistInContextOfWorkspaceAndWebsite(widgetId, workspaceId, websiteId),
   ]);
 
   return { workspace, website, widget };

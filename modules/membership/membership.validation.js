@@ -30,7 +30,7 @@ exports.throwErrorIfMembershipUserExistsInContextOfWorkspace = async (userId, wo
   const membership = await membershipRepository.getMembershipByuserIdAndWorkspaceId(userId, workspaceId);
 
   if (membership) {
-    throw Boom.notFound(message.error.membership.alreadyExists);
+    throw Boom.conflict(message.error.membership.alreadyExists);
   }
 };
 

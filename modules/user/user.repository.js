@@ -6,11 +6,11 @@ const normalizers = require("../../common/normalizers");
 const POPULATION_PIPELINE = [];
 
 exports.getAllUsers = async (filters) => {
-  return User.find(filters, "-password").sort({ name: 1 }).populate(POPULATION_PIPELINE).lean();
+  return User.find(filters).sort({ name: 1 }).populate(POPULATION_PIPELINE).lean();
 };
 
 exports.getUsersWithPagination = async (filters, offset, pageSize, sort) => {
-  return User.find(filters, "-password").skip(offset).limit(pageSize).sort(sort).populate(POPULATION_PIPELINE).lean();
+  return User.find(filters).skip(offset).limit(pageSize).sort(sort).populate(POPULATION_PIPELINE).lean();
 };
 
 exports.getUsersCount = async (filters) => {
@@ -18,7 +18,7 @@ exports.getUsersCount = async (filters) => {
 };
 
 exports.getUserById = async (userId) => {
-  return User.findById(userId, "-password").populate(POPULATION_PIPELINE).lean();
+  return User.findById(userId).populate(POPULATION_PIPELINE).lean();
 };
 
 exports.getUsersByIds = async (userIds) => {
@@ -28,18 +28,13 @@ exports.getUsersByIds = async (userIds) => {
 };
 
 exports.getUserPasswordById = async (userId) => {
-  const user = await User.findById(userId, "password");
-
-  return user ? user.password : null;
+  return User.findById(userId).select("+password");
 };
 
 exports.getUserByEmail = async (email) => {
   return User.findOne({ email });
 };
 
-exports.getUserByRoleId = async (roleId) => {
-  return User.findOne({ roles: roleId });
-};
 
 exports.createUser = async (payload) => {
   return User.create(payload);

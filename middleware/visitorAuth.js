@@ -6,30 +6,30 @@ const visitorValidation = require("../modules/visitor/visitor.validation");
 
 // Helpers
 const widgetHelpers = require("../modules/widget/widget.helper");
-const visitorHelpers = require("../modules/visitor/visitor.helper");
 
 // Environment Variables
 const env = require("../config/env");
 
 // Commons
-const { MESSAGE } = require("../common/constants");
+const authHelpers = require("../common/helpers/authHelper");
+const { MESSAGE, TYPES } = require("../common/constants");
 
 const visitorAuth = asyncHandler(async (req, res, next) => {
-  const accessToken = req.header("x-visitor-token");
+  const token = req.header("x-visitor-token");
 
-  if (!accessToken) {
+  if (!token) {
     throw Boom.forbidden(MESSAGE.error.auth.forbidden);
   }
 
-  const payload = visitorHelpers.verifyVisitorToken(accessToken);
+  const decoded = authHelpers.verifyToken({ token, secret: env.JWT.WIDGET_TOKEN_SECRET, audience: TYPES.JWT_AUDIENCE.WIDGET, type: TYPES.JWT_TOKEN.VISITOR });
 
-  const { workspace, website, widget } = await widgetHelpers.resolveByIds(payload);
+  const { workspace, website, widget } = await widgetHelpers.resolveByIds(decoded);
 
   await widgetHelpers.assertOriginAllowed(website, req);
 
-  const visitor = await visitorValidation.throwErrorIfVisitorDoesNotExistInContext(payload.sub, workspace._id, website._id, widget._id);
+  const visitor = await visitorValidation.throwErrorIfVisitorDoesNotExistInContext(decoded.visitorId, workspace._id, website._id, widget._id);
 
-  if (visitor.anonymousId !== payload.aid) {
+  if (visitor.anonymousId !== decoded.anonymousId) {
     throw Boom.forbidden(MESSAGE.error.auth.forbidden);
   }
 

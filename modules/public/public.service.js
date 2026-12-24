@@ -32,11 +32,11 @@ const env = require("../../config/env");
 const publicHelpers = require("./public.helper");
 const widgetHelpers = require("../widget/widget.helper");
 const messageHelpers = require("../message/message.helper");
-const visitorHelpers = require("../visitor/visitor.helper");
 const conversationHelpers = require("../conversation/conversation.helper");
 
 // Commons
 const sanitize = require("../../common/utils/sanitize");
+const authHelpers = require("../../common/helpers/authHelper");
 const { TYPES, SOCKET_EVENTS, STATUSES } = require("../../common/constants");
 
 // Widget
@@ -84,12 +84,19 @@ exports.createVisitor = async (payload) => {
 
     const visitor = await visitorService.createVisitor(visitorPayload, req);
 
-    const visitorToken = visitorHelpers.signVisitorToken({
-      visitorId: visitor?._id,
-      workspaceId: workspace?._id,
-      websiteId: website?._id,
-      widgetId: widget?._id,
-      anonymousId: visitor?.anonymousId,
+    const visitorToken = authHelpers.signToken({
+      payload: {
+        visitorId: visitor?._id,
+        workspaceId: workspace?._id,
+        websiteId: website?._id,
+        widgetId: widget?._id,
+        anonymousId: visitor?.anonymousId,
+      },
+      secret: env.JWT.WIDGET_TOKEN_SECRET,
+      expiresIn: env.JWT.WIDGET_TOKEN_EXPIRES_IN,
+      audience: TYPES.JWT_AUDIENCE.WIDGET,
+      subject: String(visitor?._id),
+      type: TYPES.JWT_TOKEN.VISITOR,
     });
 
     const conversation = await conversationRepository.getConversationByVisitorIdAndWorkspaceId(visitor?._id, workspace?._id);

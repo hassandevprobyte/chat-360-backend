@@ -142,4 +142,4 @@ schema.index({ workspace: 1, website: 1, createdAt: -1 });
 schema.index({ workspace: 1, widget: 1, createdAt: -1 });
 schema.index({ workspace: 1, tags: 1 });
 
-module.exports = mongoose.model("Conversation", schema);
+module.exports = mongoose.model(MODELS.CONVERSATION, schema);

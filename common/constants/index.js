@@ -4,6 +4,7 @@ exports.MODELS = Object.freeze({
   CANNED_RESPONSE: "CannedResponse",
   CONVERSATION: "Conversation",
   FAQ: "Faq",
+  FORM: "Form",
   INVITATION: "Invitation",
   MEMBERSHIP: "Membership",
   MESSAGE: "Message",
@@ -16,6 +17,8 @@ exports.MODELS = Object.freeze({
   VISITOR: "Visitor",
   WEBSITE: "Website",
   WIDGET: "Widget",
+  WEBHOOK_ENDPOINT: "WebhookEndpoint",
+  WEBHOOK_EVENT: "WebhookEvent",
   WORKSPACE: "Workspace",
 });
 
@@ -52,6 +55,7 @@ exports.PERMISSIONS = Object.freeze({
     [exports.MODELS.CANNED_RESPONSE]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
     [exports.MODELS.CONVERSATION]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
     [exports.MODELS.FAQ]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
+    [exports.MODELS.FORM]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
     [exports.MODELS.INVITATION]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
     [exports.MODELS.MEMBERSHIP]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
     [exports.MODELS.MESSAGE]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
@@ -71,6 +75,7 @@ exports.PERMISSIONS = Object.freeze({
     [exports.MODELS.CANNED_RESPONSE]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
     [exports.MODELS.CONVERSATION]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
     [exports.MODELS.FAQ]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
+    [exports.MODELS.FORM]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
     [exports.MODELS.INVITATION]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
     [exports.MODELS.MESSAGE]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
     [exports.MODELS.NOTIFICATION]: [exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
@@ -89,6 +94,7 @@ exports.PERMISSIONS = Object.freeze({
     [exports.MODELS.CANNED_RESPONSE]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
     [exports.MODELS.CONVERSATION]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
     [exports.MODELS.FAQ]: [exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
+    [exports.MODELS.FORM]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE],
     [exports.MODELS.INVITATION]: [exports.ACTIONS.READ, exports.ACTIONS.UPDATE],
     [exports.MODELS.MESSAGE]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
     [exports.MODELS.NOTIFICATION]: [exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
@@ -195,6 +201,7 @@ exports.MESSAGE = Object.freeze({
       incorrectPassword: "Incorrect password",
       incorrectOldPassword: "Incorrect old password",
       emailVerified: "Email already verified",
+      invalidTokenPayload: "Invalid token payload",
     },
     cannedResponse: {
       notFound: "canned response not found",
@@ -212,6 +219,10 @@ exports.MESSAGE = Object.freeze({
       notFound: "FAQ not found",
       alreadyExists: "FAQ already exists",
       maxPerUser: "your maximum number of FAQs has been reached",
+    },
+    form: {
+      notFound: "Form not found",
+      alreadyExists: "Form already exists",
     },
     invitation: {
       notFound: "Invitation not found",
@@ -732,6 +743,8 @@ exports.TYPES = Object.freeze({
     "application/vnd.openxmlformats-officedocument.presentationml.presentation": [".pptx"],
   },
   SOCKET: { DASHBOARD: "dashboard", WIDGET: "widget" },
+  JWT_TOKEN: { ACCESS: "access", VISITOR: "visitor" },
+  JWT_AUDIENCE: { DASHBOARD: "dashboard", WIDGET: "widget" },
 });
 
 exports.LOCALES = Object.freeze({
@@ -888,3 +901,33 @@ exports.MIME_TYPES = {
   VIDEOS: ["video/mp4", "video/webm", "video/quicktime", "video/mpeg"],
   DOCUMENTS: ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
 };
+
+exports.WEBHOOK_SCOPES = {
+  WORKSPACE: "workspace",
+  WEBSITE: "website",
+};
+
+exports.WEBHOOK_EVENTS = {
+  WORKSPACE: {
+    CREATED: "workspace.created",
+    UPDATED: "workspace.updated",
+    DELETED: "workspace.deleted",
+    MEMBER_ADDED: "workspace.member.added",
+    MEMBER_REMOVED: "workspace.member.removed",
+  },
+  WEBSITE: {
+    CREATED: "website.created",
+    UPDATED: "website.updated",
+    DELETED: "website.deleted",
+    VISITOR_CREATED: "visitor.created",
+    VISITOR_IDENTIFIED: "visitor.identified",
+    VISITOR_OFFLINE: "visitor.offline",
+    CONVERSATION_CREATED: "conversation.created",
+    CONVERSATION_UPDATED: "conversation.updated",
+    MESSAGE_CREATED: "message.created",
+  },
+};
+
+exports.FORM = Object.freeze({
+  FIELDS: { TITLE: "title", EMAIL: "email", PHONE: "phone", COMPANY: "company", MESSAGE: "message" },
+});
