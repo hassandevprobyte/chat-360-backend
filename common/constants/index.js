@@ -17,7 +17,7 @@ exports.MODELS = Object.freeze({
   VISITOR: "Visitor",
   WEBSITE: "Website",
   WIDGET: "Widget",
-  WEBHOOK_ENDPOINT: "WebhookEndpoint",
+  WEBHOOK_SUBSCRIPTION: "WebhookSubscription",
   WEBHOOK_EVENT: "WebhookEvent",
   WORKSPACE: "Workspace",
 });
@@ -68,6 +68,7 @@ exports.PERMISSIONS = Object.freeze({
     [exports.MODELS.WEBSITE]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
     [exports.MODELS.WIDGET]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
     [exports.MODELS.WORKSPACE]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
+    [exports.MODELS.WEBHOOK_SUBSCRIPTION]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
   },
   [exports.WORKSPACE_ROLES.ADMIN]: {
     [exports.MODELS.ATTACHMENT]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
@@ -87,6 +88,7 @@ exports.PERMISSIONS = Object.freeze({
     [exports.MODELS.WEBSITE]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
     [exports.MODELS.WIDGET]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
     [exports.MODELS.WORKSPACE]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
+    [exports.MODELS.WEBHOOK_SUBSCRIPTION]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
   },
   [exports.WORKSPACE_ROLES.SUPERVISOR]: {
     [exports.MODELS.ATTACHMENT]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
@@ -106,6 +108,7 @@ exports.PERMISSIONS = Object.freeze({
     [exports.MODELS.WEBSITE]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
     [exports.MODELS.WIDGET]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
     [exports.MODELS.WORKSPACE]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
+    [exports.MODELS.WEBHOOK_SUBSCRIPTION]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
   },
   [exports.WORKSPACE_ROLES.AGENT]: {
     [exports.MODELS.ATTACHMENT]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE],
@@ -122,6 +125,7 @@ exports.PERMISSIONS = Object.freeze({
     [exports.MODELS.WEBSITE]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE],
     [exports.MODELS.WIDGET]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE],
     [exports.MODELS.WORKSPACE]: [exports.ACTIONS.READ],
+    [exports.MODELS.WEBHOOK_SUBSCRIPTION]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
   },
   [exports.WORKSPACE_ROLES.VIEWER]: {
     [exports.MODELS.ATTACHMENT]: [exports.ACTIONS.READ],
@@ -140,6 +144,7 @@ exports.PERMISSIONS = Object.freeze({
     [exports.MODELS.WEBSITE]: [exports.ACTIONS.READ],
     [exports.MODELS.WIDGET]: [exports.ACTIONS.READ],
     [exports.MODELS.WORKSPACE]: [exports.ACTIONS.READ],
+    [exports.MODELS.WEBHOOK_SUBSCRIPTION]: [exports.ACTIONS.CREATE, exports.ACTIONS.READ, exports.ACTIONS.UPDATE, exports.ACTIONS.DELETE],
   },
 });
 
@@ -281,6 +286,9 @@ exports.MESSAGE = Object.freeze({
       notFound: "Visitor not found",
       alreadyExists: "Visitor already exists",
       sessionExpired: "Visitor session expired",
+    },
+    webhookSubscription: {
+      notFound: "Webhook subscription not found",
     },
     website: {
       notFound: "Website not found",
@@ -902,30 +910,10 @@ exports.MIME_TYPES = {
   DOCUMENTS: ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
 };
 
-exports.WEBHOOK_SCOPES = {
-  WORKSPACE: "workspace",
-  WEBSITE: "website",
-};
-
 exports.WEBHOOK_EVENTS = {
-  WORKSPACE: {
-    CREATED: "workspace.created",
-    UPDATED: "workspace.updated",
-    DELETED: "workspace.deleted",
-    MEMBER_ADDED: "workspace.member.added",
-    MEMBER_REMOVED: "workspace.member.removed",
-  },
-  WEBSITE: {
-    CREATED: "website.created",
-    UPDATED: "website.updated",
-    DELETED: "website.deleted",
-    VISITOR_CREATED: "visitor.created",
-    VISITOR_IDENTIFIED: "visitor.identified",
-    VISITOR_OFFLINE: "visitor.offline",
-    CONVERSATION_CREATED: "conversation.created",
-    CONVERSATION_UPDATED: "conversation.updated",
-    MESSAGE_CREATED: "message.created",
-  },
+  VISITOR_CREATED: "visitor.created",
+  VISITOR_UPDATED: "visitor.updated",
+  VISITOR_DELETED: "visitor.deleted",
 };
 
 exports.FORM = Object.freeze({

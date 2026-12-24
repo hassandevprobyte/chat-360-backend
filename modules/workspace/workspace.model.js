@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
 
 // Constants
-const { COLORS, CURRENCY, LOCALES, MODELS, STATUSES, TIMEZONE, WORKSPACE, WORKSPACE_ROLES } = require("../../common/constants");
+const { COLORS, CURRENCY, LOCALES, MODELS, STATUSES, TIMEZONE, WORKSPACE } = require("../../common/constants");
 
 const settingSchema = {
   _id: false,
@@ -64,7 +64,7 @@ const schema = new mongoose.Schema(
       type: String,
       enum: Object.values(WORKSPACE.INDUSTRY),
     },
-    comapnySize: {
+    companySize: {
       type: String,
       enum: Object.values(WORKSPACE.COMPANY_SIZE),
     },
@@ -90,5 +90,7 @@ const schema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+
+schema.index({ slug: 1 }, { unique: true });
 
 module.exports = mongoose.model(MODELS.WORKSPACE, schema);

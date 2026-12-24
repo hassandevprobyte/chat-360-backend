@@ -178,7 +178,6 @@ exports.trackVisitor = async (payload) => {
     updatePayload.currentPage = sanitize.safePageUrl(validatedPayload.currentPage);
   }
 
-  console.log("foo2");
   const visitor = await visitorService.updateVisitor(updatePayload);
 
   await presence.setVisitorOnline(String(workspace?._id), String(visitor?._id)).catch(() => {});

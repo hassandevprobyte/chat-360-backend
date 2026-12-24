@@ -37,6 +37,7 @@ const workspaceRoutes = [
   { path: "/users", resource: MODELS.USER, route: require("./user/user.route") },
   { path: "/visitors", resource: MODELS.VISITOR, route: require("./visitor/visitor.route") },
   { path: "/websites", resource: MODELS.WEBSITE, route: require("./website/website.route") },
+  { path: "/webhook-subscriptions", resource: MODELS.WEBHOOK_SUBSCRIPTION, route: require("./webhookSubscription/webhookSubscription.route") },
   { path: "/widgets", resource: MODELS.WIDGET, route: require("./widget/widget.route") },
 ];
 

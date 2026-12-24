@@ -107,8 +107,8 @@ exports.updateWorkspace = async (payload, attachmentPayload = {}) => {
       updatePayload.industry = validatedPayload.industry;
     }
 
-    if (validatedPayload.comapnySize && validatedPayload.comapnySize !== existingWorkspace?.comapnySize) {
-      updatePayload.comapnySize = validatedPayload.comapnySize;
+    if (validatedPayload.companySize && validatedPayload.companySize !== existingWorkspace?.companySize) {
+      updatePayload.companySize = validatedPayload.companySize;
     }
 
     if (validatedPayload.description && validatedPayload.description !== existingWorkspace?.description) {
