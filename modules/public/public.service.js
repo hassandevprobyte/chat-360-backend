@@ -260,10 +260,9 @@ exports.startConversation = async (payload) => {
   });
 
   if (created) {
-    await conversationHelpers.announceUnassignedConversation({
+    await conversationHelpers.notifyUnassignedConversation({
       conversation: updatedConversation,
       workspace,
-      preview: messageHelpers.buildPreview(message),
     });
   }
 
@@ -478,4 +477,8 @@ exports.closeConversation = async (payload) => {
     message: `[${env.APP_NAME}] Conversation closed successfully`,
     data: updatedConversation,
   };
+};
+
+exports.testWebhook = async (payload) => {
+  console.log("Webhook => ", payload);
 };

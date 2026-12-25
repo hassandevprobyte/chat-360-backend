@@ -20,6 +20,7 @@ const upload = uploadMiddleware({
 
 router.use(publicLimiter);
 
+router.route("/test/webhook").post(publicController.testWebhook);
 router.route("/widgets/:publicKey").get(publicController.getWidgetConfig).post(publicController.createVisitor);
 
 router.use(visitorAuth);

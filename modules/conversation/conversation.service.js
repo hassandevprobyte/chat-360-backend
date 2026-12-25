@@ -238,16 +238,14 @@ exports.updateConversation = async (payload) => {
 
   if (updatePayload.assignedTo !== undefined) {
     if (conversation.assignedTo) {
-      await conversationHelpers.announceAssignment({
+      await conversationHelpers.notifyAssignedConversation({
         conversation,
         workspace: existingConversation?.workspace,
-        implicit: false,
       });
     } else {
-      await conversationHelpers.announceUnassignedConversation({
+      await conversationHelpers.notifyUnassignedConversation({
         conversation,
         workspace: existingConversation?.workspace,
-        message: `A conversation is open to claim in ${existingConversation?.workspace?.title || "a"} workspace.`,
       });
     }
   }

@@ -16,6 +16,10 @@ exports.PROCESSORS = {
     processor: require("../processors/webhook.processor"),
     concurrency: env.WORKER.CONCURRENCY,
   },
+  [QUEUES.NOTIFICATION]: {
+    processor: require("../processors/notification.processor"),
+    concurrency: env.WORKER.CONCURRENCY,
+  },
 };
 
 exports.createWorkers = ({ which = Object.keys(exports.PROCESSORS) } = {}) => {

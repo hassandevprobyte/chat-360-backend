@@ -42,39 +42,39 @@ exports.signup = async (payload) => {
 
   await workspaceService.createWorkspace({ createdBy: user._id });
 
-  // if (!env.REDIS.DISABLED) {
-  //   const otp = await otpService.createOtp({ key: `${user._id}:otp` });
+  if (!env.REDIS.DISABLED) {
+    const otp = await otpService.createOtp({ key: `${user._id}:otp` });
 
-  //   const smtp = {
-  //     host: env.SMTP.HOST,
-  //     port: env.SMTP.PORT,
-  //     user: env.SMTP.USER,
-  //     pass: env.SMTP.PASSWORD,
-  //   };
+    const smtp = {
+      host: env.SMTP.HOST,
+      port: env.SMTP.PORT,
+      user: env.SMTP.USER,
+      pass: env.SMTP.PASSWORD,
+    };
 
-  //   const emailMessage = {
-  //     to: user.email,
-  //     from: smtp.user,
-  //     subject: "Email Verification",
-  //     html: `<p>Dear ${user.name},</p>
-  //          <p>Thank you for signing up. Please use the following OTP to verify your email address:</p>
-  //          <h2>${otp}</h2>
-  //          <p>Best regards,<br>${env.APP_NAME} Team</p>`,
-  //     cc: [],
-  //     bcc: [],
-  //     priority: "high",
-  //     headers: {
-  //       Importance: "high",
-  //       Priority: "urgent",
-  //       "X-Priority": "1",
-  //       "X-MSMail-Priority": "High",
-  //     },
-  //     messageId: `<${Date.now()}-${user._id}-@${smtp.host}>`,
-  //     date: new Date(),
-  //   };
+    const emailMessage = {
+      to: user.email,
+      from: smtp.user,
+      subject: "Email Verification",
+      html: `<p>Dear ${user.name},</p>
+           <p>Thank you for signing up. Please use the following OTP to verify your email address:</p>
+           <h2>${otp}</h2>
+           <p>Best regards,<br>${env.APP_NAME} Team</p>`,
+      cc: [],
+      bcc: [],
+      priority: "high",
+      headers: {
+        Importance: "high",
+        Priority: "urgent",
+        "X-Priority": "1",
+        "X-MSMail-Priority": "High",
+      },
+      messageId: `<${Date.now()}-${user._id}-@${smtp.host}>`,
+      date: new Date(),
+    };
 
-  //   await emailHelpers.sendMail(emailMessage, smtp);
-  // }
+    await emailHelpers.sendMail(emailMessage, smtp);
+  }
 
   const userData = userHelpers.transformUser(user);
 

@@ -7,9 +7,7 @@ const REQUEST_TIMEOUT = 10000;
 
 const isPublicIp = (address) => {
   try {
-    const parsed = ipaddr.process(address);
-
-    return parsed.range() === "unicast";
+    return ipaddr.process(address).range() === "unicast";
   } catch {
     return false;
   }
@@ -18,43 +16,29 @@ const isPublicIp = (address) => {
 const secureLookup = (hostname, options, callback) => {
   const lookupOptions = typeof options === "object" && options !== null ? options : { family: typeof options === "number" ? options : 0 };
 
-  dns.lookup(
-    hostname,
-    {
-      all: true,
-      verbatim: true,
-    },
-    (error, addresses) => {
-      if (error) {
-        return callback(error);
-      }
+  dns.lookup(hostname, { all: true, verbatim: true }, (error, addresses) => {
+    if (error) {
+      return callback(error);
+    }
 
-      if (!addresses?.length) {
-        return callback(new Error("Webhook hostname did not resolve"));
-      }
+    if (!addresses?.length || addresses.some(({ address }) => !isPublicIp(address))) {
+      return callback(new Error("Webhook destination contains a non-public IP address"));
+    }
 
-      // Reject the entire hostname if ANY DNS result is non-public.
-      if (addresses.some(({ address }) => !isPublicIp(address))) {
-        return callback(new Error("Webhook destination contains a non-public IP address"));
-      }
+    const filteredAddresses = lookupOptions.family ? addresses.filter(({ family }) => family === lookupOptions.family) : addresses;
 
-      const filteredAddresses = lookupOptions.family ? addresses.filter(({ family }) => family === lookupOptions.family) : addresses;
+    if (!filteredAddresses.length) {
+      return callback(new Error("No valid IP address found"));
+    }
 
-      if (!filteredAddresses.length) {
-        return callback(new Error("No valid IP address found"));
-      }
+    if (lookupOptions.all) {
+      return callback(null, filteredAddresses);
+    }
 
-      // Undici may request all DNS records.
-      if (lookupOptions.all) {
-        return callback(null, filteredAddresses);
-      }
+    const { address, family } = filteredAddresses[0];
 
-      // Return one validated IP address.
-      const selected = filteredAddresses[0];
-
-      return callback(null, selected.address, selected.family);
-    },
-  );
+    return callback(null, address, family);
+  });
 };
 
 const parseUrl = (url) => {
@@ -70,22 +54,15 @@ const parseUrl = (url) => {
     throw new Error("Webhook URL must use HTTPS");
   }
 
-  if (!parsedUrl.hostname) {
-    throw new Error("Webhook hostname is required");
-  }
-
   if (parsedUrl.username || parsedUrl.password) {
     throw new Error("Webhook URL cannot contain credentials");
   }
 
-  // Restrict webhook destinations to the standard HTTPS port.
   if (parsedUrl.port && parsedUrl.port !== "443") {
     throw new Error("Webhook URL must use port 443");
   }
 
-  const hostname = parsedUrl.hostname.replace(/^\[|\]$/g, "");
-
-  if (net.isIP(hostname)) {
+  if (net.isIP(parsedUrl.hostname.replace(/^\[|\]$/g, ""))) {
     throw new Error("Webhook URL must use a hostname, not an IP address");
   }
 
@@ -102,16 +79,16 @@ module.exports = async (url, options = {}) => {
   });
 
   try {
-    const { dispatcher: ignoredDispatcher, redirect: ignoredRedirect, ...requestOptions } = options;
+    const { dispatcher: _, redirect: __, ...requestOptions } = options;
 
     const response = await fetch(parsedUrl.href, {
       ...requestOptions,
       dispatcher,
+      redirect: "manual",
+      signal: options.signal || AbortSignal.timeout(REQUEST_TIMEOUT),
     });
 
-    try {
-      await response.body?.cancel();
-    } catch {}
+    await response.body?.cancel();
 
     return {
       ok: response.ok,
@@ -119,8 +96,6 @@ module.exports = async (url, options = {}) => {
       statusText: response.statusText,
     };
   } finally {
-    try {
-      await dispatcher.close();
-    } catch {}
+    await dispatcher.close();
   }
 };

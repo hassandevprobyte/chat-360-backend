@@ -180,14 +180,14 @@ exports.VERIFICATION_METHODS = Object.freeze({
 exports.QUEUES = Object.freeze({
   WEBHOOK: "webhook",
   EMAIL: "email",
-  NOTIFICATIONS: "notifications",
+  NOTIFICATION: "notification",
   CLEANUP: "cleanup",
 });
 
 exports.JOBS = Object.freeze({
   DELIVER_WEBHOOK: "deliver-webhook",
   SEND_EMAIL: "send-email",
-  DISPATCH_NOTIFICATION: "dispatch-notification",
+  SEND_NOTIFICATION: "send-notification",
   CLEANUP_EXPIRED_SESSIONS: "cleanup-expired-sessions",
   CLEANUP_STALE_VISITORS: "cleanup-stale-visitors",
   CLEANUP_EXPIRED_INVITATIONS: "cleanup-expired-invitations",
@@ -307,6 +307,13 @@ exports.MESSAGE = Object.freeze({
       alreadyExists: "Workspace already exists",
       slugExists: "Workspace slug already exists",
       currentStatus: (status) => `Workspace is ${status}`,
+    },
+  },
+  notification: {
+    conversation: {
+      unassigned: (title) => `A visitor started a new conversation in ${title || "a"} workspace.`,
+      assigned: (title) => `A conversation is assigned to you in ${title || "a"} workspace.`,
+      reopen: (title) => `A conversation is open to claim in ${title || "a"} workspace.`,
     },
   },
 });

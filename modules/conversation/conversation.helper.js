@@ -1,18 +1,15 @@
-// Services
-const notificationService = require("../notification/notification.service");
-
-// Repositories
-const membershipRepository = require("../membership/membership.repository");
-const userRepository = require("../user/user.repository");
+const lodash = require("lodash");
 
 // Realtime
 const emitters = require("../../realtime/emitters");
 
-// Commons
-const { SOCKET_EVENTS, TYPES } = require("../../common/constants");
-const sanitize = require("../../common/utils/sanitize");
+// Jobs
+const notificationHandlers = require("../../jobs/handlers/notification.handler");
 
-exports.announceAssignment = async ({ conversation, workspace, implicit }) => {
+// Commons
+const { MESSAGE, SOCKET_EVENTS, TYPES } = require("../../common/constants");
+
+exports.notifyAssignedConversation = async ({ conversation, workspace, implicit = false }) => {
   emitters.toWorkspace(String(conversation?.workspace?._id), SOCKET_EVENTS.CONVERSATION_ASSIGNED, {
     conversationId: String(conversation?._id),
     assignedTo: String(conversation?.assignedTo?._id),
@@ -22,12 +19,12 @@ exports.announceAssignment = async ({ conversation, workspace, implicit }) => {
 
   emitters.toConversation(String(conversation?._id), SOCKET_EVENTS.CONVERSATION_UPDATED, { conversation });
 
-  await notificationService.createNotification({
+  await notificationHandlers.publish({
     workspace: workspace?._id,
     users: [conversation?.assignedTo?._id],
     type: TYPES.NOTIFICATION.CONVERSATION_ASSIGNED,
     title: "A conversation is assigned to you",
-    message: `A conversation is assigned to you in ${workspace?.title || "a"} workspace.`,
+    message: MESSAGE.notification.conversation.assigned(lodash.startCase(workspace?.title)),
     metadata: {
       conversationId: conversation?._id,
       workspaceId: workspace?._id,
@@ -37,39 +34,21 @@ exports.announceAssignment = async ({ conversation, workspace, implicit }) => {
   return conversation;
 };
 
-exports.announceUnassignedConversation = async ({ conversation, workspace, message }) => {
+exports.notifyUnassignedConversation = async ({ conversation, workspace }) => {
   emitters.toWorkspace(String(workspace?._id), SOCKET_EVENTS.CONVERSATION_CREATED, {
     conversationId: String(conversation?._id),
     isUnassigned: true,
     conversation,
   });
 
-  const memberships = await membershipRepository.getAllMemberships({
-    workspace: String(workspace?._id),
-  });
-
-  if (!memberships.length) {
-    return conversation;
-  }
-
-  const userIds = memberships.map((membership) => membership.user?._id).filter(Boolean);
-  const users = await userRepository.getUsersByIds(userIds);
-
-  if (!users.length) {
-    return conversation;
-  }
-
-  const recepients = users.map((user) => user?._id).filter(Boolean);
-
-  await notificationService.createNotification({
+  await notificationHandlers.publish({
     workspace: workspace?._id,
-    users: recepients,
     type: TYPES.NOTIFICATION.NEW_CONVERSATION,
     title: "New chat waiting in the queue",
-    message: message ? sanitize.cleanText(message, { maxLength: 500 }) : `A visitor started a new conversation in ${workspace?.title || "a"} workspace.`,
+    message: MESSAGE.notification.conversation.unassigned(lodash.startCase(workspace?.title)),
     metadata: {
       conversationId: conversation?._id,
-      workspaceId: workspace?._id,
+      workspaceId: conversation?._id,
       websiteId: conversation?.website,
       visitorId: conversation?.visitor,
     },

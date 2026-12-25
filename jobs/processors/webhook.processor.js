@@ -10,8 +10,6 @@ const env = require("../../config/env");
 const encryption = require("../../common/utils/encryption");
 const safeFetch = require("../../common/utils/safeFetch");
 
-const REQUEST_TIMEOUT = 10000;
-
 const generateSignature = (secret, body) => {
   return `sha256=${crypto.createHmac("sha256", secret).update(body).digest("hex")}`;
 };
@@ -35,6 +33,8 @@ module.exports = async (job) => {
   const body = JSON.stringify(payload);
 
   const secret = encryption.decrypt(webhookSubscription.secret);
+
+  console.log(secret);
   const signature = generateSignature(secret, body);
 
   const response = await safeFetch(webhookSubscription.url, {
@@ -49,8 +49,6 @@ module.exports = async (job) => {
       [`x-${env.APP_NAME}-signature`]: signature,
     },
     body,
-    redirect: "manual",
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT),
   });
 
   if (!response.ok) {

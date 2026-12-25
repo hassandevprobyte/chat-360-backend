@@ -203,7 +203,16 @@ exports.updateVisitor = async (payload) => {
 
   if (!Object.keys(updatePayload).length) return existingVisitor;
 
-  return visitorRepository.updateVisitorById(validatedPayload.id, updatePayload);
+  const visitor = await visitorRepository.updateVisitorById(validatedPayload.id, updatePayload);
+
+  await webhookHandler.publish({
+    workspace: existingVisitor?.workspace,
+    website: existingVisitor?.website,
+    event: WEBHOOK_EVENTS.VISITOR_UPDATED,
+    data: visitor,
+  });
+
+  return visitor;
 };
 
 exports.deleteVisitor = async (payload) => {

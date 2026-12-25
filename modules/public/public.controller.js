@@ -190,3 +190,10 @@ exports.closeConversation = asyncHandler(async (req, res) => {
 
   res.status(200).json(data);
 });
+
+exports.testWebhook = asyncHandler(async (req, res) => {
+
+  const data = await pulicService.testWebhook(req);
+
+  res.status(200).json(data);
+});
