@@ -20,6 +20,10 @@ exports.PROCESSORS = {
     processor: require("../processors/notification.processor"),
     concurrency: env.WORKER.CONCURRENCY,
   },
+  [QUEUES.EMAIL]: {
+    processor: require("../processors/email.processor"),
+    concurrency: env.WORKER.CONCURRENCY,
+  },
 };
 
 exports.createWorkers = ({ which = Object.keys(exports.PROCESSORS) } = {}) => {

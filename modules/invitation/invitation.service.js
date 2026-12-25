@@ -14,8 +14,8 @@ const userValidation = require("../user/user.validation");
 const workspaceValidation = require("../workspace/workspace.validation");
 const membershipValidation = require("../membership/membership.validation");
 
-// Helpers
-const emailHelpers = require("../../common/helpers/emailHelpers");
+// Jobs
+const emailHandlers = require("../../jobs/handlers/email.handler");
 
 // Environment Variables
 const env = require("../../config/env");
@@ -101,7 +101,7 @@ exports.createInvitation = async (payload) => {
     date: new Date(),
   };
 
-  await emailHelpers.sendMail(emailMessage, smtp);
+  await emailHandlers.publish({ emailMessage, smtp });
 
   return invitation;
 };

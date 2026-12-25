@@ -108,12 +108,14 @@ exports.createVisitor = async (payload, req) => {
     currentPage: visitor.currentPage || null,
   });
 
-  await webhookHandler.publish({
-    workspace,
-    website,
-    event: WEBHOOK_EVENTS.VISITOR_CREATED,
-    data: visitor,
-  });
+  if (visitor.sessionCount === 1) {
+    await webhookHandler.publish({
+      workspace,
+      website,
+      event: WEBHOOK_EVENTS.VISITOR_CREATED,
+      data: visitor,
+    });
+  }
 
   return visitor;
 };

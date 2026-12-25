@@ -38,9 +38,18 @@ exports.METHOD_TO_ACTION = Object.freeze({
   DELETE: exports.ACTIONS.DELETE,
 });
 
-exports.PLATFORM_ROLES = Object.freeze({ SUPER_ADMIN: "super_admin", USER: "user" });
+exports.PLATFORM_ROLES = Object.freeze({
+  SUPER_ADMIN: "super_admin",
+  USER: "user",
+});
 
-exports.WORKSPACE_ROLES = Object.freeze({ OWNER: "owner", ADMIN: "admin", SUPERVISOR: "supervisor", AGENT: "agent", VIEWER: "viewer" });
+exports.WORKSPACE_ROLES = Object.freeze({
+  OWNER: "owner",
+  ADMIN: "admin",
+  SUPERVISOR: "supervisor",
+  AGENT: "agent",
+  VIEWER: "viewer",
+});
 
 exports.PERMISSIONS = Object.freeze({
   [exports.PLATFORM_ROLES.SUPER_ADMIN]: ["*"],
@@ -178,16 +187,16 @@ exports.VERIFICATION_METHODS = Object.freeze({
 });
 
 exports.QUEUES = Object.freeze({
-  WEBHOOK: "webhook",
   EMAIL: "email",
+  WEBHOOK: "webhook",
   NOTIFICATION: "notification",
   CLEANUP: "cleanup",
 });
 
 exports.JOBS = Object.freeze({
-  DELIVER_WEBHOOK: "deliver-webhook",
   SEND_EMAIL: "send-email",
   SEND_NOTIFICATION: "send-notification",
+  DELIVER_WEBHOOK: "deliver-webhook",
   CLEANUP_EXPIRED_SESSIONS: "cleanup-expired-sessions",
   CLEANUP_STALE_VISITORS: "cleanup-stale-visitors",
   CLEANUP_EXPIRED_INVITATIONS: "cleanup-expired-invitations",
@@ -731,9 +740,22 @@ exports.TIMEZONE = Object.freeze({
 });
 
 exports.TYPES = Object.freeze({
-  OTP: { EMAIL: "email", PHONE: "phone" },
-  SENDER: { VISITOR: "visitor", USER: "user", SYSTEM: "system" },
-  MESSAGE: { TEXT: "text", IMAGE: "image", FILE: "file", SYSTEM: "system", INTERNAL_NOTE: "internal_note" },
+  OTP: {
+    EMAIL: "email",
+    PHONE: "phone",
+  },
+  SENDER: {
+    VISITOR: "visitor",
+    USER: "user",
+    SYSTEM: "system",
+  },
+  MESSAGE: {
+    TEXT: "text",
+    IMAGE: "image",
+    FILE: "file",
+    SYSTEM: "system",
+    INTERNAL_NOTE: "internal_note",
+  },
   NOTIFICATION: {
     NEW_CONVERSATION: "new_conversation",
     NEW_MESSAGE: "new_message",
@@ -759,9 +781,18 @@ exports.TYPES = Object.freeze({
     "application/vnd.ms-powerpoint": [".ppt"],
     "application/vnd.openxmlformats-officedocument.presentationml.presentation": [".pptx"],
   },
-  SOCKET: { DASHBOARD: "dashboard", WIDGET: "widget" },
-  JWT_TOKEN: { ACCESS: "access", VISITOR: "visitor" },
-  JWT_AUDIENCE: { DASHBOARD: "dashboard", WIDGET: "widget" },
+  SOCKET: {
+    DASHBOARD: "dashboard",
+    WIDGET: "widget",
+  },
+  JWT_TOKEN: {
+    ACCESS: "access",
+    VISITOR: "visitor",
+  },
+  JWT_AUDIENCE: {
+    DASHBOARD: "dashboard",
+    WIDGET: "widget",
+  },
 });
 
 exports.LOCALES = Object.freeze({
@@ -830,18 +861,62 @@ exports.SCOPE = Object.freeze({
 });
 
 exports.STATUSES = Object.freeze({
-  WORKSPACE: { ACTIVE: "active", ARCHIVED: "archived", SUSPENDED: "suspended" },
-  USER: { ACTIVE: "active", BLOCKED: "blocked", SUSPENDED: "suspended" },
-  CONVERSATION: { OPEN: "open", PENDING: "pending", CLOSED: "closed" },
-  WEBSITE: { ACTIVE: "active", INACTIVE: "inactive", PENDING: "pending" },
-  VERIFICATION: { UNVERIFIED: "unverified", PENDING: "pending", VERIFIED: "verified", FAILED: "failed" },
-  PRESENCE: { ONLINE: "online", AWAY: "away", OFFLINE: "offline" },
-  INVITATION: { PENDING: "pending", ACCEPTED: "accepted", REVOKED: "revoked", EXPIRED: "expired" },
+  WORKSPACE: {
+    ACTIVE: "active",
+    ARCHIVED: "archived",
+    SUSPENDED: "suspended",
+  },
+  USER: {
+    ACTIVE: "active",
+    BLOCKED: "blocked",
+    SUSPENDED: "suspended",
+  },
+  CONVERSATION: {
+    OPEN: "open",
+    PENDING: "pending",
+    CLOSED: "closed",
+  },
+  WEBSITE: {
+    ACTIVE: "active",
+    INACTIVE: "inactive",
+    PENDING: "pending",
+  },
+  VERIFICATION: {
+    UNVERIFIED: "unverified",
+    PENDING: "pending",
+    VERIFIED: "verified",
+    FAILED: "failed",
+  },
+  PRESENCE: {
+    ONLINE: "online",
+    AWAY: "away",
+    OFFLINE: "offline",
+  },
+  INVITATION: {
+    PENDING: "pending",
+    ACCEPTED: "accepted",
+    REVOKED: "revoked",
+    EXPIRED: "expired",
+  },
+  WEBHOOK: {
+    SUCCESS: "success",
+    FAILED: "failed",
+    ERROR: "error",
+  },
 });
 
 exports.WIDGET = Object.freeze({
-  WIDGET_POSITIONS: { BOTTOM_RIGHT: "bottom_right", BOTTOM_LEFT: "bottom_left" },
-  PRE_CHAT_FIELDS: { TITLE: "title", EMAIL: "email", PHONE: "phone", COMPANY: "company", MESSAGE: "message" },
+  WIDGET_POSITIONS: {
+    BOTTOM_RIGHT: "bottom_right",
+    BOTTOM_LEFT: "bottom_left",
+  },
+  PRE_CHAT_FIELDS: {
+    TITLE: "title",
+    EMAIL: "email",
+    PHONE: "phone",
+    COMPANY: "company",
+    MESSAGE: "message",
+  },
 });
 
 exports.CANNED_RESPONSE = Object.freeze({
@@ -852,7 +927,10 @@ exports.CANNED_RESPONSE = Object.freeze({
     ONBOARDING: "onboarding",
     SALES: "sales",
   },
-  VISIBILITY: { SHARED: "shared", PRIVATE: "private" },
+  VISIBILITY: {
+    SHARED: "shared",
+    PRIVATE: "private",
+  },
   MAX_PER_USER: 100,
   SHORTCUT_REGEX: /^\/[a-z0-9][a-z0-9._-]*$/i,
   PLACEHOLDER_REGEX: /{{\s*([a-zA-Z0-9_]+)\s*}}/g,
@@ -926,5 +1004,11 @@ exports.WEBHOOK_EVENTS = {
 };
 
 exports.FORM = Object.freeze({
-  FIELDS: { TITLE: "title", EMAIL: "email", PHONE: "phone", COMPANY: "company", MESSAGE: "message" },
+  FIELDS: {
+    TITLE: "title",
+    EMAIL: "email",
+    PHONE: "phone",
+    COMPANY: "company",
+    MESSAGE: "message",
+  },
 });

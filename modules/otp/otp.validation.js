@@ -10,7 +10,7 @@ const { MESSAGE: message } = require("../../common/constants");
 const { env } = require("../../config");
 
 exports.throwErrorIfOTPExists = async (key) => {
-  const data = await redis.getKey(key);
+  const data = await redis.getKey({ key });
 
   if (data) {
     throw Boom.conflict(message.error.otp.alreadyExists);
@@ -18,7 +18,7 @@ exports.throwErrorIfOTPExists = async (key) => {
 };
 
 exports.throwErrorIfOTPDoesNotExist = async (key) => {
-  const data = await redis.getKey(key);
+  const data = await redis.getKey({ key });
 
   if (!data) {
     throw Boom.notFound(message.error.otp.notFound);
@@ -28,7 +28,7 @@ exports.throwErrorIfOTPDoesNotExist = async (key) => {
 };
 
 exports.throwErrorIfOTPMaxAttamptsReached = async (key) => {
-  const data = await redis.getKey(key);
+  const data = await redis.getKey({ key });
 
   if (data.attempts >= env.OTP.MAX_ATTEMPTS) {
     throw Boom.conflict(message.error.otp.maxAttemptsReached);
@@ -36,7 +36,7 @@ exports.throwErrorIfOTPMaxAttamptsReached = async (key) => {
 };
 
 exports.throwErrorIfOTPIsExpired = async (key) => {
-  const ttl = await redis.getTtl(key);
+  const ttl = await redis.getTtl({ key });
 
   if (ttl <= 0) {
     throw Boom.conflict(message.error.otp.expired);
@@ -52,7 +52,7 @@ exports.throwErrorIfOTPisInvalid = (isValid) => {
 };
 
 exports.throwErrorIfOTPisNotCoolDown = async (key) => {
-  const ttl = await redis.getTtl(key);
+  const ttl = await redis.getTtl({ key });
   const cooldownDuration = env.OTP.EXPIRY_MINUTES * 60 - env.OTP.COOLDOWN_MINUTES * 60;
 
   if (ttl > cooldownDuration) {

@@ -15,12 +15,18 @@ const otpHelpers = require("./otp.helper");
 exports.createOtp = async (payload) => {
   const validatedPayload = joi.validate(payload, joiSchema.createOtp);
 
-  await otpValidation.throwErrorIfOTPExists(validatedPayload.key);
+  // await otpValidation.throwErrorIfOTPExists(validatedPayload.key);
 
   const otp = otpHelpers.generateOtp(env.OTP.LENGTH);
   const hash = otpHelpers.hashOtp(otp);
 
-  await redis.setKey(validatedPayload.key, { hash, attempts: 0, resendCount: 0 }, env.OTP.EXPIRY_MINUTES * 60);
+  const otpPayload = {
+    key: validatedPayload.key,
+    value: { hash, attempts: 0, resendCount: 0 },
+    expiresIn: env.OTP.EXPIRY_MINUTES * 60,
+  };
+
+  await redis.setKey(otpPayload);
 
   return otp;
 };

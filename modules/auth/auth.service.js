@@ -1,5 +1,4 @@
 const bcrypt = require("bcrypt");
-const jwt = require("jsonwebtoken");
 
 // Services
 const userService = require("../user/user.service");
@@ -16,6 +15,9 @@ const joiSchema = require("./auth.schema");
 const authValidation = require("./auth.validation");
 const userValidation = require("../user/user.validation");
 
+// Jobs
+const emailHandlers = require("../../jobs/handlers/email.handler");
+
 // Environment Variables
 const env = require("../../config/env");
 
@@ -24,7 +26,6 @@ const userHelpers = require("../user/user.helper");
 
 // Commons
 const { PLATFORM_ROLES, TYPES } = require("../../common/constants");
-const emailHelpers = require("../../common/helpers/emailHelpers");
 const authHelpers = require("../../common/helpers/authHelper");
 
 exports.signup = async (payload) => {
@@ -73,7 +74,7 @@ exports.signup = async (payload) => {
       date: new Date(),
     };
 
-    await emailHelpers.sendMail(emailMessage, smtp);
+    await emailHandlers.publish({ emailMessage, smtp });
   }
 
   const userData = userHelpers.transformUser(user);
@@ -183,7 +184,7 @@ exports.resendOtp = async (payload) => {
     date: new Date(),
   };
 
-  await emailHelpers.sendMail(emailMessage, smtp);
+  await emailHandlers.publish({ emailMessage, smtp });
 
   return {
     success: true,
@@ -198,6 +199,40 @@ exports.login = async (payload) => {
   await authValidation.throwErrorIfPasswordIncorrect(validatedPayload.password, user._id);
 
   const userData = userHelpers.transformUser(user);
+
+  if (!env.REDIS.DISABLED) {
+    const otp = await otpService.createOtp({ key: `${user._id}:otp` });
+
+    const smtp = {
+      host: env.SMTP.HOST,
+      port: env.SMTP.PORT,
+      user: env.SMTP.USER,
+      pass: env.SMTP.PASSWORD,
+    };
+
+    const emailMessage = {
+      to: user.email,
+      from: smtp.user,
+      subject: "Email Verification",
+      html: `<p>Dear ${user.name},</p>
+           <p>Thank you for signing up. Please use the following OTP to verify your email address:</p>
+           <h2>${otp}</h2>
+           <p>Best regards,<br>${env.APP_NAME} Team</p>`,
+      cc: [],
+      bcc: [],
+      priority: "high",
+      headers: {
+        Importance: "high",
+        Priority: "urgent",
+        "X-Priority": "1",
+        "X-MSMail-Priority": "High",
+      },
+      messageId: `<${Date.now()}-${user._id}-@${smtp.host}>`,
+      date: new Date(),
+    };
+
+    await emailHandlers.publish({ emailMessage, smtp });
+  }
 
   if (userData.role !== PLATFORM_ROLES.SUPER_ADMIN) {
     if (validatedPayload.invitation) {
