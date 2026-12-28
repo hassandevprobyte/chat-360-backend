@@ -35,6 +35,9 @@ exports.getUserByEmail = async (email) => {
   return User.findOne({ email });
 };
 
+exports.getUserByEmailWithPassword = async (email) => {
+  return User.findOne({ email }).select("+password");
+};
 
 exports.createUser = async (payload) => {
   return User.create(payload);

@@ -212,7 +212,6 @@ exports.MESSAGE = Object.freeze({
       unauthorized: "Not authorized",
       forbidden: "Forbidden",
       accessDenied: "Access denied",
-      emailNotExists: "Email does not exist",
       invalidCredentials: "Invalid credentials",
       incorrectPassword: "Incorrect password",
       incorrectOldPassword: "Incorrect old password",

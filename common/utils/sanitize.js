@@ -1,17 +1,18 @@
+const sanitizeHtml = require("sanitize-html");
 const path = require("path");
 
 /** Collapses whitespace and strips control characters from free-text input. */
-function cleanText(value, { maxLength } = {}) {
+exports.cleanText = (value, { maxLength } = {}) => {
   if (value === undefined || value === null) return value;
   let out = String(value)
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "")
     .trim();
   if (maxLength && out.length > maxLength) out = out.slice(0, maxLength);
   return out;
-}
+};
 
 /** Produces a storage-safe file name; never reuses client input as a path. */
-function safeFileName(originalName = "file") {
+exports.safeFileName = (originalName = "file") => {
   const ext = path
     .extname(originalName)
     .toLowerCase()
@@ -24,10 +25,10 @@ function safeFileName(originalName = "file") {
       .replace(/^-+|-+$/g, "")
       .slice(0, 60) || "file";
   return { base, ext };
-}
+};
 
 /** Normalises a hostname for comparison: lowercase, no scheme, no port, no trailing dot. */
-function normalizeDomain(value = "") {
+exports.normalizeDomain = (value = "") => {
   let domain = String(value).trim().toLowerCase();
   domain = domain.replace(/^[a-z]+:\/\//, "");
   domain = domain.split("/")[0];
@@ -35,21 +36,21 @@ function normalizeDomain(value = "") {
   domain = domain.replace(/:\d+$/, "");
   domain = domain.replace(/\.$/, "");
   return domain;
-}
+};
 
-function originToHost(origin = "") {
+exports.originToHost = (origin = "") => {
   try {
     return new URL(origin).hostname.toLowerCase();
   } catch (err) {
     return normalizeDomain(origin);
   }
-}
+};
 
 /**
  * Domain matching for widget origins. Supports an exact host and a single
  * leading wildcard (`*.example.com`). Deliberately conservative.
  */
-function domainMatches(candidateHost, allowed) {
+exports.domainMatches = (candidateHost, allowed) => {
   const host = normalizeDomain(candidateHost);
   const pattern = normalizeDomain(allowed);
   if (!host || !pattern) return false;
@@ -59,10 +60,10 @@ function domainMatches(candidateHost, allowed) {
     return host.endsWith(suffix) && host.length > suffix.length;
   }
   return false;
-}
+};
 
 /** Truncates a URL to origin + path, dropping query strings that may hold PII. */
-function safePageUrl(value = "", maxLength = 512) {
+exports.safePageUrl = (value = "", maxLength = 512) => {
   const raw = cleanText(value, { maxLength });
   if (!raw) return raw;
   try {
@@ -71,6 +72,59 @@ function safePageUrl(value = "", maxLength = 512) {
   } catch (err) {
     return raw.split("?")[0];
   }
-}
+};
 
-module.exports = { cleanText, safeFileName, normalizeDomain, originToHost, domainMatches, safePageUrl };
+const defaultSanitizeOptions = {
+  allowedTags: [
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "p",
+    "pre",
+    "b",
+    "i",
+    "s",
+    "u",
+    "em",
+    "strong",
+    "mark",
+    "code",
+    "ul",
+    "ol",
+    "li",
+    "span",
+    "a",
+    "br",
+    "hr",
+    "table",
+    "thead",
+    "tbody",
+    "tr",
+    "th",
+    "td",
+  ],
+  allowedAttributes: {
+    a: ["href", "target"],
+    "*": ["style"],
+  },
+};
+
+/**
+ * Sanitize an HTML payload with default options, allowing custom overrides.
+ */
+exports.safeHtml = (payload, options = {}) => {
+  const mergedOptions = {
+    ...defaultSanitizeOptions,
+    ...options,
+    allowedTags: Array.from(new Set([...(defaultSanitizeOptions.allowedTags || []), ...(options.allowedTags || [])])),
+    allowedAttributes: {
+      ...(defaultSanitizeOptions.allowedAttributes || {}),
+      ...(options.allowedAttributes || {}),
+    },
+  };
+
+  return sanitizeHtml(payload, mergedOptions);
+};

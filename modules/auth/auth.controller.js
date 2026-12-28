@@ -54,14 +54,14 @@ exports.verifyEmail = asyncHandler(async (req, res) => {
 });
 
 // @desc    Resend otp
-// @route   POST /api/v1/auth/resendOtp
+// @route   POST /api/v1/auth/resendVerification
 // @access  Public
-exports.resendOtp = asyncHandler(async (req, res) => {
+exports.resendVerification = asyncHandler(async (req, res) => {
   const payload = {
     id: req.context?.user?._id,
   };
 
-  const data = await authService.resendOtp(payload);
+  const data = await authService.resendVerification(payload);
 
   res.status(200).json(data);
 });

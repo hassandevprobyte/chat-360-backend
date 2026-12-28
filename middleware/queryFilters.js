@@ -1,5 +1,4 @@
 // Utilities
-const scopeQueryBuilder = require("../common/utils/scopeQueryBuilder");
 const transformQueryParams = require("../common/utils/transformQueryToMongooseSyntax");
 
 const orFilters = {};
@@ -11,7 +10,6 @@ const queryFilters =
       return next();
     }
 
-    // const queryScope = scopeQueryBuilder(modelName, req.context?.user);
     const queryScope = {};
 
     const filters = transformQueryParams(

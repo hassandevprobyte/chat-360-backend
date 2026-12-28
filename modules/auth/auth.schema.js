@@ -15,7 +15,7 @@ exports.verifyEmail = Joi.object({
   otp: Joi.string().length(env.OTP.LENGTH).trim(),
 }).unknown(false);
 
-exports.resendOtp = Joi.object({
+exports.resendVerification = Joi.object({
   id: Joi.objectId().required(),
 }).unknown(false);
 

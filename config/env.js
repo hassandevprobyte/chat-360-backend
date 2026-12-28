@@ -47,6 +47,7 @@ const envSchema = Joi.object({
   SMTP_PORT: Joi.number().default(587),
   SMTP_USER: Joi.string().email().required(),
   SMTP_PASSWORD: Joi.string().required(),
+  SMTP_FROM: Joi.string().required(),
 
   RATE_LIMIT_WINDOW_MS: Joi.number().integer().default(60000),
   RATE_LIMIT_MAX: Joi.number().integer().default(300),
@@ -132,6 +133,7 @@ const env = {
     PORT: envVars.SMTP_PORT,
     USER: envVars.SMTP_USER,
     PASSWORD: envVars.SMTP_PASSWORD,
+    FROM: envVars.SMTP_FROM,
   },
   RATE_LIMIT: {
     WINDOW_MS: envVars.RATE_LIMIT_WINDOW_MS,

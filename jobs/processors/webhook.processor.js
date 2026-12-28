@@ -33,8 +33,6 @@ module.exports = async (job) => {
   const body = JSON.stringify(payload);
 
   const secret = encryption.decrypt(webhookSubscription.secret);
-
-  console.log(secret);
   const signature = generateSignature(secret, body);
 
   const response = await safeFetch(webhookSubscription.url, {

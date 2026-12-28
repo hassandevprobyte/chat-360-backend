@@ -1,8 +1,30 @@
-// Services
-const emailHelpers = require("../../common/helpers/emailHelpers");
+// Helpers
+const emailHelpers = require("../../services/email/email.helper");
+
+// Environment Variables
+const env = require("../../config/env");
 
 module.exports = async (job) => {
-  const { emailMessage, smtp } = job.data.payload;
+  const { to, subject, template, context = {} } = job.data.payload;
 
-  return emailHelpers.sendMail(emailMessage, smtp);
+  const html = emailHelpers.render(template, { ...context, subject });
+
+  const emailMessage = {
+    from: env.SMTP.FROM,
+    to,
+    subject,
+    html,
+    text: emailHelpers.toPlainText(html),
+  };
+
+  const smtp = {
+    host: env.SMTP.HOST,
+    port: env.SMTP.PORT,
+    user: env.SMTP.USER,
+    pass: env.SMTP.PASSWORD,
+  };
+
+  const { messageId, accepted } = await emailHelpers.sendMail(emailMessage, smtp);
+
+  return { messageId, accepted };
 };

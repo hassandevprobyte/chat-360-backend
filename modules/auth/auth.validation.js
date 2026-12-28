@@ -9,10 +9,10 @@ const workspaceRepository = require("../workspace/workspace.repository");
 const { MESSAGE } = require("../../common/constants");
 
 exports.throwErrorIfUserEmailDoesNotExist = async (userEmail) => {
-  const user = await userRepository.getUserByEmail(userEmail);
+  const user = await userRepository.getUserByEmailWithPassword(userEmail);
 
   if (!user) {
-    throw Boom.notFound(MESSAGE.error.auth.emailNotExists);
+    throw Boom.notFound(MESSAGE.error.auth.invalidCredentials);
   }
 
   return user;
@@ -24,10 +24,8 @@ exports.throwErrorIfUserIsInactive = (user) => {
   }
 };
 
-exports.throwErrorIfPasswordIncorrect = async (password, userId) => {
-  const user = await userRepository.getUserPasswordById(userId);
-
-  const match = await bcrypt.compare(password, user?.password);
+exports.throwErrorIfPasswordIncorrect = async (plainPassword, encryptedPassword) => {
+  const match = await bcrypt.compare(plainPassword, encryptedPassword);
 
   if (!match) {
     throw Boom.badRequest(MESSAGE.error.auth.invalidCredentials);

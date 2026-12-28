@@ -2,7 +2,7 @@ const bcrypt = require("bcrypt");
 
 // Services
 const userService = require("../user/user.service");
-const otpService = require("../otp/otp.service");
+const otpService = require("../../services/otp/otp.service");
 const workspaceService = require("../workspace/workspace.service");
 const invitationService = require("../invitation/invitation.service");
 
@@ -147,8 +147,8 @@ exports.verifyEmail = async (payload) => {
   return response;
 };
 
-exports.resendOtp = async (payload) => {
-  const validatedPayload = joi.validate(payload, joiSchema.resendOtp);
+exports.resendVerification = async (payload) => {
+  const validatedPayload = joi.validate(payload, joiSchema.resendVerification);
 
   const user = await userValidation.throwErrorIfUserDoesNotExist(validatedPayload.id);
 
@@ -196,7 +196,8 @@ exports.login = async (payload) => {
   const validatedPayload = joi.validate(payload, joiSchema.login);
 
   const user = await authValidation.throwErrorIfUserEmailDoesNotExist(validatedPayload.email);
-  await authValidation.throwErrorIfPasswordIncorrect(validatedPayload.password, user._id);
+  await authValidation.throwErrorIfPasswordIncorrect(validatedPayload.password, user?.password);
+  authValidation.throwErrorIfUserIsInactive(user);
 
   const userData = userHelpers.transformUser(user);
 
@@ -311,3 +312,7 @@ exports.changePassword = async (payload) => {
 
   return userRepository.updateUserById(validatedPayload.id, updatePayload);
 };
+
+exports.forgotPassword = async (payload) => {};
+
+exports.resetPasseord = async (payload) => {};
