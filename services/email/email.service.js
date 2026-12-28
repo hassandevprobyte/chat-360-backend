@@ -63,6 +63,18 @@ exports.sendVerificationEmail = ({ data, token }) => {
   });
 };
 
+exports.sendWelcomeEmail = ({ to, name, message, actionUrl, actionLabel = "Open dashboard" }) =>
+  sendTemplateEmail({
+    to,
+    subject: `Welcome to ${env.APP_NAME}`,
+    template: "welcome",
+    context: {
+      appName: env.APP_NAME,
+      name,
+      dashboardUrl: env.APP_URL,
+    },
+  });
+
 exports.sendPasswordResetEmail = ({ user, token }) =>
   sendTemplateEmail({
     to: user.email,
@@ -75,7 +87,7 @@ exports.sendPasswordResetEmail = ({ user, token }) =>
     },
   });
 
-exports.sendWorkspaceInvitation = ({ email, token, workspace, inviter, role }) =>
+exports.sendWorkspaceInvitation = ({ email, token, workspace, inviter, invitee, role }) =>
   sendTemplateEmail({
     to: email,
     subject: `${inviter.name} invited you to ${workspace.name}`,
@@ -83,8 +95,10 @@ exports.sendWorkspaceInvitation = ({ email, token, workspace, inviter, role }) =
     context: {
       workspaceName: workspace.name,
       inviterName: inviter.name,
+      inviteeName: invitee.name,
+      appName: env.APP_NAME,
       role,
-      inviteUrl: link("/invitations/accept", { token }),
+      invitationUrl: link("/invitations/accept", { token }),
       expiresIn: env.tokens.invitationExpiresIn,
     },
   });
