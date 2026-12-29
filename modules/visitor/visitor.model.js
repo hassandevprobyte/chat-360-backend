@@ -20,10 +20,15 @@ const schema = new mongoose.Schema(
       ref: MODELS.WIDGET,
       default: null,
     },
-    // Stable id generated server-side and kept by the widget in localStorage.
+    // The ID agents see (v_4k9x02mzq7). It is only a label and never opens a chat; resumeKey does.
     anonymousId: {
       type: String,
       required: [true, "anonymous id is required"],
+    },
+    // Secret kept by the widget in localStorage to come back as the same visitor. Never sent to the dashboard.
+    resumeKey: {
+      type: String,
+      select: false,
     },
     title: {
       type: String,
@@ -112,6 +117,8 @@ const schema = new mongoose.Schema(
 );
 
 schema.index({ workspace: 1, anonymousId: 1 }, { unique: true });
+schema.index({ anonymousId: 1 }, { unique: true });
+schema.index({ resumeKey: 1 }, { unique: true, partialFilterExpression: { resumeKey: { $type: "string" } } });
 schema.index({ workspace: 1, website: 1, lastSeenAt: -1 });
 schema.index({ workspace: 1, lastSeenAt: -1 });
 schema.index({ workspace: 1, isOnline: 1 });

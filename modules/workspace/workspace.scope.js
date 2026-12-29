@@ -7,7 +7,7 @@ const membershipRepository = require("../membership/membership.repository");
 const workspaceValidation = require("./workspace.validation");
 
 // Constants
-const { MESSAGE, PLATFORM_ROLES, WORKSPACE_ROLES } = require("../../common/constants");
+const { MESSAGE, MODELS, PERMISSIONS, PLATFORM_ROLES } = require("../../common/constants");
 
 exports.scope = async (authUser) => {
   if (!authUser) {
@@ -28,7 +28,7 @@ exports.scope = async (authUser) => {
   }
 };
 
-exports.authorizeByScope = async (authUser, workspaceId) => {
+exports.authorizeByScope = async (authUser, workspaceId, action) => {
   if (!authUser) {
     throw Boom.forbidden(MESSAGE.error.auth.forbidden);
   }
@@ -41,7 +41,7 @@ exports.authorizeByScope = async (authUser, workspaceId) => {
 
     case PLATFORM_ROLES.USER:
       const membership = await membershipRepository.getMembershipByuserIdAndWorkspaceId(String(authUser?._id), String(workspaceId));
-      if (membership && Object.values(WORKSPACE_ROLES).includes(membership.role)) {
+      if (PERMISSIONS[membership?.role]?.[MODELS.WORKSPACE]?.includes(action)) {
         return true;
       }
 

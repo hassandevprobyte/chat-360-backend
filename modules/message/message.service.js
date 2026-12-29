@@ -20,6 +20,7 @@ const userValidation = require("../user/user.validation");
 // Helpers
 const attachmentHelpers = require("../attachment/attachment.helper");
 const messageHelpers = require("../message/message.helper");
+const publicHelpers = require("../public/public.helper");
 
 // Realtime
 const emitters = require("../../realtime/emitters");
@@ -103,9 +104,11 @@ exports.createMessage = async (payload, attachmentPayload) => {
       });
     }
 
-    if (!Object.keys(updatePayload).length) return message;
+    if (Object.keys(updatePayload).length) {
+      await messageRepository.updateMessageById(message._id, updatePayload);
+    }
 
-    const updatedMessage = await messageRepository.updateMessageById(message._id, updatePayload);
+    const updatedMessage = await messageRepository.getMessageById(message._id);
 
     emitters.toWorkspace(workspace._id, SOCKET_EVENTS.MESSAGE_CREATED, {
       conversationId: String(conversation._id),
@@ -118,19 +121,20 @@ exports.createMessage = async (payload, attachmentPayload) => {
     });
 
     if (validatedPayload.type !== TYPES.MESSAGE.INTERNAL_NOTE) {
-      emitters.toVisitor(conversation.visitor, SOCKET_EVENTS.MESSAGE_CREATED, {
+      emitters.toVisitor(conversation.visitor?._id, SOCKET_EVENTS.MESSAGE_CREATED, {
         conversationId: String(conversation._id),
-        message: updatedMessage,
+        message: publicHelpers.toVisitorMessage(updatedMessage),
       });
+    }
 
-      const receipient = updatedMessage.senderType === TYPES.SENDER.VISITOR ? String(conversation?.visitor?._id) : String(conversation.assignedTo?._id);
-
+    // Only the agent on the chat needs a notification; visitors are not users
+    if (updatedMessage.senderType === TYPES.SENDER.VISITOR && conversation.assignedTo?._id) {
       await notificationService.createNotification({
         workspace: workspace?._id,
-        users: [receipient],
+        users: [String(conversation.assignedTo._id)],
         type: TYPES.NOTIFICATION.NEW_MESSAGE,
         title: `New message from ${conversation?.visitor?.title || conversation?.visitor?.anonymousId}`,
-        message: messageHelpers.buildPreview(message),
+        message: messageHelpers.buildPreview(updatedMessage),
         metadata: {
           conversationId: String(conversation._id),
           workspaceId: String(workspace._id),

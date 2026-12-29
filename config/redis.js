@@ -30,7 +30,7 @@ exports.isRedisDisabled = () => {
 
 exports.checkConnection = async (connectionName = "default") => {
   try {
-    return exports.getRedis(connectionName).ping() === "PONG";
+    return (await exports.getRedis(connectionName).ping()) === "PONG";
   } catch (error) {
     console.log("Redis connection is unavailable".bgRed.white);
     return false;

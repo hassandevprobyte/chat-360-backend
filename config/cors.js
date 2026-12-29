@@ -1,4 +1,7 @@
-const allowedOrigins = ["http://localhost:5176", "http://localhost:4176", "https://2w5fh366-5176.inc1.devtunnels.ms", "https://2w5fh366-4176.inc1.devtunnels.ms"];
+// Environment Variables
+const env = require("./env");
+
+const allowedOrigins = [new URL(env.APP_URL).origin, ...(env.NODE_ENV === "production" ? [] : ["http://localhost:5176", "http://localhost:4176"])];
 
 const corsOptions = {
   origin: (origin, callback) => {

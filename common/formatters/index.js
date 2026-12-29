@@ -44,5 +44,5 @@ exports.formatPermissions = (permissions) => {
     return permissions;
   }
 
-  return Object.entries(permissions).flatMap(([resource, actions]) => (Array.isArray(actions) ? actions.map((action) => `${resource}:${action}`) : formatPermissions(actions)));
+  return Object.entries(permissions).flatMap(([resource, actions]) => (Array.isArray(actions) ? actions.map((action) => `${resource}:${action}`) : exports.formatPermissions(actions)));
 };

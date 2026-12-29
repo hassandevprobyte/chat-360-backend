@@ -54,8 +54,10 @@ exports.getUnreadNotificationsCount = asyncHandler(async (req, res) => {
 // @route   POST /api/v1/notifications
 // @access  Private
 exports.createNotification = asyncHandler(async (req, res) => {
+  await notificationScope.authorizeRecipients(req.context?.workspace?._id, req.body.users);
+
   const payload = {
-    workspace: req.boay.workspace,
+    workspace: req.context?.workspace?._id || req.body.workspace,
     users: req.body.users,
     type: req.body.type,
     title: req.body.title,

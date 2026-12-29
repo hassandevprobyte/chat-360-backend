@@ -9,7 +9,7 @@ const { env } = require("../../config");
 const cookieOptions = {
   httpOnly: true,
   secure: env.NODE_ENV === "production",
-  sameSite: env.NODE_ENV === "production" ? "none" : "lax",
+  sameSite: "lax",
   path: "/",
 };
 
@@ -98,11 +98,8 @@ exports.refresh = asyncHandler(async (req, res) => {
   const { accessToken } = await authService.refresh(req.cookies?.refreshToken);
 
   res.cookie("accessToken", accessToken, {
-    httpOnly: true,
-    secure: true,
-    sameSite: "none",
+    ...cookieOptions,
     maxAge: 7 * 24 * 60 * 60 * 1000,
-    path: "/",
   });
 
   res.status(200).json({ message: "Token refreshed successfully" });

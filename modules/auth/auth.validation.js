@@ -12,7 +12,7 @@ exports.throwErrorIfUserEmailDoesNotExist = async (userEmail) => {
   const user = await userRepository.getUserByEmailWithPassword(userEmail);
 
   if (!user) {
-    throw Boom.notFound(MESSAGE.error.auth.invalidCredentials);
+    throw Boom.badRequest(MESSAGE.error.auth.invalidCredentials);
   }
 
   return user;

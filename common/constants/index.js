@@ -996,6 +996,19 @@ exports.MIME_TYPES = {
   DOCUMENTS: ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
 };
 
+exports.FILE_EXTENSIONS = {
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+  "image/webp": ".webp",
+  "image/bmp": ".bmp",
+  "video/mp4": ".mp4",
+  "video/webm": ".webm",
+  "video/quicktime": ".mov",
+  "video/mpeg": ".mpeg",
+  "application/pdf": ".pdf",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx",
+};
+
 exports.WEBHOOK_EVENTS = {
   VISITOR_CREATED: "visitor.created",
   VISITOR_UPDATED: "visitor.updated",

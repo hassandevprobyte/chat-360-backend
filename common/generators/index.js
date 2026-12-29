@@ -9,3 +9,10 @@ exports.generateRandomToken = ({ prefix = DEFAULT_PREFIX, bytes = DEFAULT_BYTES,
 
   return prefix ? `${prefix}_${token}` : token;
 };
+
+// Lowercase letters and digits
+exports.generateRandomCode = ({ prefix = DEFAULT_PREFIX, length = 10 } = {}) => {
+  const code = Array.from({ length }, () => crypto.randomInt(36).toString(36)).join("");
+
+  return prefix ? `${prefix}_${code}` : code;
+};

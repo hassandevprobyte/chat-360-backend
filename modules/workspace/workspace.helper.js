@@ -1,3 +1,5 @@
+const Boom = require("@hapi/boom");
+
 // Repositories
 const workspaceRepository = require("./workspace.repository");
 

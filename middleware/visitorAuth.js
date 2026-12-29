@@ -25,7 +25,10 @@ const visitorAuth = asyncHandler(async (req, res, next) => {
 
   const { workspace, website, widget } = await widgetHelpers.resolveByIds(decoded);
 
-  await widgetHelpers.assertOriginAllowed(website, req);
+  // The visitor token was issued on an allowed website, so the chat window may use it too
+  if (!widgetHelpers.isWidgetHost(widgetHelpers.requestOriginHost(req))) {
+    await widgetHelpers.assertOriginAllowed(website, req);
+  }
 
   const visitor = await visitorValidation.throwErrorIfVisitorDoesNotExistInContext(decoded.visitorId, workspace._id, website._id, widget._id);
 

@@ -31,7 +31,7 @@ exports.throwErrorIfInvitationEmailExistInContextOfWorkspace = async (email, wor
 exports.throwErrorIfInvitationTokenHashDoesNotExist = async (tokenHash) => {
   const invitation = await invitationRepository.getInvitationByTokenHash(tokenHash);
 
-  if (!invitation || invitation.revokedAt || invitation.expiresAt <= new Date()) {
+  if (!invitation || invitation.status !== STATUSES.INVITATION.PENDING || invitation.revokedAt || invitation.expiresAt <= new Date()) {
     throw Boom.badRequest(MESSAGE.error.invitation.notFound);
   }
 

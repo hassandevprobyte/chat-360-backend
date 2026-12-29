@@ -49,7 +49,9 @@ exports.createUser = async (payload, attachmentPayload) => {
 
     const createPayload = { ...validatedPayload, password: hashedPassword };
 
-    const user = userRepository.createUser(createPayload);
+    const createdUser = await userRepository.createUser(createPayload);
+    // Read back so the password hash is never returned
+    const user = await userRepository.getUserById(createdUser._id);
 
     const updatePayload = {};
     if (attachmentPayload?.avatar?.length) {
@@ -91,7 +93,7 @@ exports.updateUser = async (payload, attachmentPayload) => {
     if (validatedPayload.password) {
       const oldPassword = await userRepository.getUserPasswordById(existingUser._id);
 
-      const compare = bcrypt.compare(validatedPayload.password, oldPassword);
+      const compare = await bcrypt.compare(validatedPayload.password, oldPassword);
 
       if (!compare) {
         const salt = await bcrypt.genSalt(10);
@@ -113,16 +115,21 @@ exports.updateUser = async (payload, attachmentPayload) => {
       updatePayload.isActive = validatedPayload.isActive;
     }
 
+    const isAvatarReplaced = attachmentPayload?.avatar?.length || validatedPayload.removedAvatar?.length;
+
     await attachmentHelpers.buildAttachmentUpdate({
       update: updatePayload,
       field: "avatar",
       resource: MODELS.USER,
       resourceId: existingUser?._id,
-      removedIds: validatedPayload.removedAvatar,
+      removedIds: isAvatarReplaced && existingUser?.avatar ? [existingUser.avatar] : [],
       files: attachmentPayload?.avatar,
       uploadedBy: attachmentPayload?.uploadedBy,
-      existingIds: (existingUser?.avatar || []).map((attachment) => String(attachment._id)),
     });
+
+    if (updatePayload.$set?.avatar) {
+      updatePayload.$set.avatar = updatePayload.$set.avatar[0] ?? null;
+    }
 
     if (!Object.keys(updatePayload).length) return existingUser;
 

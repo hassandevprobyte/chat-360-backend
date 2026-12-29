@@ -26,7 +26,7 @@ exports.emitToRoom = (room, event, payload) => {
 };
 
 exports.emitToRooms = (rooms, event, payload) => {
-  [...new Set(rooms.filter(Boolean))].forEach((room) => emitToRoom(room, event, payload));
+  [...new Set(rooms.filter(Boolean))].forEach((room) => exports.emitToRoom(room, event, payload));
 };
 
 exports.subscribeBridge = async () => {

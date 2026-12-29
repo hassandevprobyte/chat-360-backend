@@ -58,7 +58,7 @@ exports.joinWorkspace = async (socket, workspaceId) => {
     }
 
     workspaceAccess.membership = membership;
-    workspaceAccess.role = role;
+    workspaceAccess.role = membership.role;
     workspaceAccess.permissions = permissions;
 
     return workspaceAccess;
@@ -110,11 +110,13 @@ const authenticateWidget = async (socket) => {
     get: (header) => socket.handshake.headers[header.toLowerCase()],
   });
 
-  await websiteValidation.throwErrorIfAllowedDomainDoesNotExist(String(website._id), originHost);
+  if (!widgetHelpers.isWidgetHost(originHost)) {
+    await websiteValidation.throwErrorIfAllowedDomainDoesNotExist(String(website._id), originHost);
+  }
 
   const visitor = await visitorValidation.throwErrorIfVisitorDoesNotExistInContextOfWorkspace(decoded.sub, workspace._id);
 
-  if (visitor.anonymousId !== decoded.aid) {
+  if (visitor.anonymousId !== decoded.anonymousId) {
     throw Boom.unauthorized(MESSAGE.error.visitor.sessionExpired);
   }
 

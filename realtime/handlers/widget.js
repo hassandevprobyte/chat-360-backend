@@ -61,9 +61,10 @@ module.exports = async (io, socket) => {
     };
   };
 
-  socket.on("typing:start", relayTyping(SOCKET_EVENTS.TYPING_START));
+  // The dashboard and widget send the dotted names (typing.start)
+  ["typing:start", SOCKET_EVENTS.TYPING_START].forEach((name) => socket.on(name, relayTyping(SOCKET_EVENTS.TYPING_START)));
 
-  socket.on("typing:stop", relayTyping(SOCKET_EVENTS.TYPING_STOP));
+  ["typing:stop", SOCKET_EVENTS.TYPING_STOP].forEach((name) => socket.on(name, relayTyping(SOCKET_EVENTS.TYPING_STOP)));
 
   socket.on("activity", async (payload = {}) => {
     try {

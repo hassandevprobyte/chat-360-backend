@@ -29,6 +29,10 @@ const protect = asyncHandler(async (req, res, next) => {
       user: await userValidation.throwErrorIfUserDoesNotExist(decoded.id),
     };
 
+    if (!req.context.user.isActive) {
+      throw Boom.unauthorized(MESSAGE.error.auth.unauthorized);
+    }
+
     return next();
   } catch (error) {
     console.log(error);

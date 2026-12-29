@@ -16,16 +16,6 @@ exports.throwErrorIfVisitorDoesNotExistInContextOfWorkspace = async (visitorId, 
   return visitor;
 };
 
-exports.throwErrorIfVisitorAnonymousIdExistsInContextOfWorkspace = async (workspaceId, anonymousId) => {
-  const visitor = await visitorRepository.getVisitorByWorkspaceIdAndAnonymousId(workspaceId, anonymousId);
-
-  if (visitor) {
-    throw Boom.conflict(message.error.visitor.alreadyExists);
-  }
-
-  return visitor;
-};
-
 exports.throwErrorIfVisitorDoesNotExistInContext = async (visitorId, workspaceId, websiteId, widgetId) => {
   const visitor = await visitorRepository.getVisitorByContext(visitorId, workspaceId, websiteId, widgetId);
 

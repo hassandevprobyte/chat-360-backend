@@ -45,6 +45,24 @@ exports.getVisitorById = async (payload) => {
   return visitorValidation.throwErrorIfVisitorDoesNotExistInContextOfWorkspace(validatedPayload.id, validatedPayload.workspace);
 };
 
+const ID_ATTEMPTS = 5;
+
+// The unique index refuses an ID already in use, so a clash just draws another one
+const insertVisitor = async (workspace, set, now, attempt = 1) => {
+  const anonymousId = generators.generateRandomCode({ prefix: "v", length: 10 });
+  const resumeKey = generators.generateRandomToken({ prefix: "visitor", bytes: 16 });
+
+  try {
+    return await visitorRepository.upsertVisitor({ resumeKey }, { $set: set, $setOnInsert: { workspace, anonymousId, firstSeenAt: now } });
+  } catch (error) {
+    if (error.code !== 11000 || attempt >= ID_ATTEMPTS) {
+      throw error;
+    }
+
+    return insertVisitor(workspace, set, now, attempt + 1);
+  }
+};
+
 exports.createVisitor = async (payload, req) => {
   const validatedPayload = joi.validate(payload, joiSchema.createVisitor);
 
@@ -59,13 +77,8 @@ exports.createVisitor = async (payload, req) => {
     await widgetValidation.throwErrorIfWidgetDoesNotExistInContextOfWorkspaceAndWebsite(validatedPayload.widget, validatedPayload.workspace, validatedPayload.website);
   }
 
-  const isReturning = Boolean(validatedPayload.anonymousId);
-
-  if (!validatedPayload.anonymousId) {
-    validatedPayload.anonymousId = generators.generateRandomToken({ prefix: "anon", bytes: 16 });
-
-    await visitorValidation.throwErrorIfVisitorAnonymousIdExistsInContextOfWorkspace(validatedPayload.workspace, validatedPayload.anonymousId);
-  }
+  // The widget sends back the key it was given, under the name anonymousId
+  const returningVisitor = validatedPayload.anonymousId ? await visitorRepository.getVisitorByResumeKey(validatedPayload.workspace, validatedPayload.anonymousId) : null;
 
   const userAgent = req.headers["user-agent"] || "";
   const parser = new UAParser(userAgent);
@@ -91,14 +104,9 @@ exports.createVisitor = async (payload, req) => {
     set.language = cleanText(validatedPayload.language, { maxLength: 16 });
   }
 
-  const visitor = await visitorRepository.upsertVisitor(
-    { workspace: validatedPayload.workspace, anonymousId: validatedPayload.anonymousId },
-    {
-      $set: set,
-      $setOnInsert: { workspace: validatedPayload.workspace, anonymousId: validatedPayload.anonymousId, firstSeenAt: now },
-      $inc: isReturning ? { sessionCount: 1 } : {},
-    },
-  );
+  const visitor = returningVisitor
+    ? await visitorRepository.updateVisitorById(returningVisitor._id, { $set: set, $inc: { sessionCount: 1 } })
+    : await insertVisitor(validatedPayload.workspace, set, now);
 
   await presence.setVisitorOnline(validatedPayload.workspace, visitor._id).catch(() => {});
 

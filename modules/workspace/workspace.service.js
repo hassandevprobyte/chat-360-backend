@@ -128,7 +128,7 @@ exports.updateWorkspace = async (payload, attachmentPayload = {}) => {
       field: "avatar",
       resource: MODELS.WORKSPACE,
       resourceId: existingWorkspace?._id,
-      removedIds: existingWorkspace?.avatar?._id ? [existingWorkspace.avatar._id] : [],
+      removedIds: attachmentPayload.avatar?.length && existingWorkspace?.avatar?._id ? [existingWorkspace.avatar._id] : [],
       files: attachmentPayload.avatar,
       uploadedBy: attachmentPayload?.uploadedBy,
     });

@@ -40,6 +40,13 @@ const schema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    isEmailVerified: {
+      type: Boolean,
+      default: false,
+    },
+    emailVerifiedAt: {
+      type: Date,
+    },
   },
   { timestamps: true, versionKey: false },
 );

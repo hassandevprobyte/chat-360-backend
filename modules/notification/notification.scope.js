@@ -1,5 +1,8 @@
 const Boom = require("@hapi/boom");
 
+// Repositories
+const membershipRepository = require("../membership/membership.repository");
+
 // Validations
 const notificationValidation = require("./notification.validation");
 
@@ -41,5 +44,19 @@ exports.authorizeByScope = async (authUser, notificationId) => {
 
     default:
       throw Boom.forbidden(MESSAGE.error.auth.forbidden);
+  }
+};
+
+// Inside a workspace, only its members can be notified
+exports.authorizeRecipients = async (workspaceId, users) => {
+  if (!workspaceId) {
+    return;
+  }
+
+  const memberships = await membershipRepository.getAllMemberships({ workspace: workspaceId });
+  const memberIds = new Set(memberships.map(({ user }) => String(user?._id)));
+
+  if (![].concat(users || []).every((user) => memberIds.has(String(user)))) {
+    throw Boom.forbidden(MESSAGE.error.auth.forbidden);
   }
 };

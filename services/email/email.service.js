@@ -80,19 +80,17 @@ exports.sendPasswordResetEmail = ({ user, token }) => {
   });
 };
 
-exports.sendWorkspaceInvitation = ({ email, token, workspace, inviter, invitee, role }) => {
+exports.sendWorkspaceInvitation = ({ email, workspace, inviter, invitationUrl, expiresIn }) => {
   return queueEmail({
     to: email,
-    subject: `${inviter.name} invited you to ${workspace.name}`,
-    template: "workspace-invitation",
+    subject: `Invitation to join ${lodash.startCase(workspace.title)}`,
+    template: "invitation",
     context: {
-      workspaceName: workspace.name,
-      inviterName: inviter.name,
-      inviteeName: invitee.name,
-      appName: env.APP_NAME,
-      role,
-      invitationUrl: link("/invitations/accept", { token }),
-      expiresIn: env.tokens.invitationExpiresIn,
+      inviteeName: email.split("@")[0],
+      inviterName: lodash.startCase(inviter.name),
+      workspaceName: lodash.startCase(workspace.title),
+      invitationUrl,
+      expiresIn,
     },
   });
 };

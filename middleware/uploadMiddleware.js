@@ -1,13 +1,12 @@
 const Boom = require("@hapi/boom");
 const multer = require("multer");
-const path = require("path");
 const fs = require("fs");
 
 // Environment Variables
 const env = require("../config/env");
 
 // Common
-const { MIME_TYPES } = require("../common/constants");
+const { FILE_EXTENSIONS, MIME_TYPES } = require("../common/constants");
 const generators = require("../common/generators");
 
 const uploadMiddleware = ({ destination, uploadType = "single", field, allowedMimeTypes = MIME_TYPES.IMAGES, maxFileSize = Number(env.UPLOAD.FILE_SIZE) * 1024 * 1024 }) => {
@@ -46,9 +45,10 @@ const uploadMiddleware = ({ destination, uploadType = "single", field, allowedMi
 
     filename: (req, file, cb) => {
       try {
-        const extension = path.extname(file.originalname).toLowerCase();
+        // From the checked type, not the client's file name: an .html or .js file here would run on our own domain
+        const extension = FILE_EXTENSIONS[file.mimetype];
 
-        if (!/^\.[a-z0-9]{1,10}$/.test(extension)) {
+        if (!extension) {
           return cb(Boom.badRequest("Invalid file extension"));
         }
 

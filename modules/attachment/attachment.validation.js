@@ -5,7 +5,7 @@ const mongoose = require("mongoose");
 const attachmentRepository = require("./attachment.repository");
 
 // Constants
-const { MESSAGE: message } = require("../../common/constants");
+const { MESSAGE: message, MODELS } = require("../../common/constants");
 
 exports.throwErrorIfAttachmentDoesNotExist = async (attachmentId) => {
   const attachment = await attachmentRepository.getAttachmentById(attachmentId);
@@ -28,6 +28,21 @@ exports.throwErrorIfResourceDoesNotExist = async (resource, resourceId) => {
 
   if (!exists) {
     throw Boom.conflict(message.error.attachment.resourceNotFound(resource));
+  }
+};
+
+exports.throwErrorIfResourceDoesNotExistInContextOfWorkspace = async (resource, resourceId, workspaceId) => {
+  const Model = mongoose.models[resource];
+  const isWorkspace = resource === MODELS.WORKSPACE;
+
+  if (!mongoose.isValidObjectId(resourceId) || (!isWorkspace && !Model?.schema.path("workspace"))) {
+    throw Boom.notFound(message.error.attachment.notFound);
+  }
+
+  const exists = isWorkspace ? String(resourceId) === String(workspaceId) : await Model.exists({ _id: resourceId, workspace: workspaceId });
+
+  if (!exists) {
+    throw Boom.notFound(message.error.attachment.notFound);
   }
 };
 

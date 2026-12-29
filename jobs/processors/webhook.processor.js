@@ -49,11 +49,12 @@ module.exports = async (job) => {
     body,
   });
 
-  if (!response.ok) {
-    console.log(`Webhook delivery failed with HTTP status ${response.status}`);
-  }
-
   await response.body?.cancel();
+
+  // Thrown so the queue tries again
+  if (!response.ok) {
+    throw new Error(`Webhook delivery failed with HTTP status ${response.status}`);
+  }
 
   return {
     status: response.status,

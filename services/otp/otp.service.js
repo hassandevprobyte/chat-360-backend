@@ -34,7 +34,7 @@ exports.createOtp = async (payload) => {
 exports.resendOtp = async (payload) => {
   const validatedPayload = joi.validate(payload, joiSchema.resendOtp);
 
-  const existingOtp = await redis.getKey(validatedPayload.key);
+  const existingOtp = await redis.getKey({ key: validatedPayload.key });
 
   otpValidation.throwErrorIfOTPMaxResendCountReached(existingOtp);
 
@@ -45,15 +45,11 @@ exports.resendOtp = async (payload) => {
   const otp = otpHelpers.generateOtp(env.OTP.LENGTH);
   const hash = otpHelpers.hashOtp(otp);
 
-  await redis.setKey(
-    validatedPayload.key,
-    {
-      hash,
-      attempts: 0,
-      resendCount: (existingOtp?.resendCount || 0) + 1,
-    },
-    env.OTP.EXPIRY_MINUTES * 60,
-  );
+  await redis.setKey({
+    key: validatedPayload.key,
+    value: { hash, attempts: 0, resendCount: (existingOtp?.resendCount || 0) + 1 },
+    expiresIn: env.OTP.EXPIRY_MINUTES * 60,
+  });
 
   return otp;
 };
@@ -70,7 +66,7 @@ exports.updateOtp = async (payload) => {
 
   delete updatePayload.key;
 
-  return redis.setKey(validatedPayload.key, updatePayload, env.OTP.EXPIRY_MINUTES * 60);
+  return redis.setKey({ key: validatedPayload.key, value: updatePayload, expiresIn: env.OTP.EXPIRY_MINUTES * 60 });
 };
 
 exports.verifyOtp = async (payload) => {
@@ -83,7 +79,7 @@ exports.verifyOtp = async (payload) => {
   const isValid = otpHelpers.verifyOtp(validatedPayload.otp, existingOtp.hash);
 
   if (isValid) {
-    await redis.deleteKey(validatedPayload.key);
+    await redis.deleteKey({ key: validatedPayload.key });
     return { success: true, message: "Otp verified successfully" };
   }
 
@@ -91,12 +87,6 @@ exports.verifyOtp = async (payload) => {
 
   const ttl = await otpValidation.throwErrorIfOTPIsExpired(validatedPayload.key);
 
-  await redis.setKey(validatedPayload.key, existingOtp, ttl);
+  await redis.setKey({ key: validatedPayload.key, value: existingOtp, expiresIn: ttl });
   otpValidation.throwErrorIfOTPisInvalid(isValid);
-};
-
-exports.deleteOtp = async ({ subject, purpose }) => {
-  const key = getOtpKey(subject, purpose);
-
-  return redis.deleteKey(key);
 };

@@ -14,8 +14,8 @@ const userValidation = require("../user/user.validation");
 const workspaceValidation = require("../workspace/workspace.validation");
 const membershipValidation = require("../membership/membership.validation");
 
-// Jobs
-const emailHandlers = require("../../jobs/handlers/email.handler");
+// Services
+const emailService = require("../../services/email/email.service");
 
 // Environment Variables
 const env = require("../../config/env");
@@ -58,7 +58,7 @@ exports.createInvitation = async (payload) => {
   const validatedPayload = joi.validate(payload, joiSchema.createInvitation);
 
   const workspace = await workspaceValidation.throwErrorIfWorkspaceDoesNotExist(validatedPayload.workspace);
-  await userValidation.throwErrorIfUserDoesNotExist(validatedPayload.invitedBy);
+  const inviter = await userValidation.throwErrorIfUserDoesNotExist(validatedPayload.invitedBy);
   await membershipValidation.throwErrorIfMembershipUserDoesNotExistInContextOfWorkspace(validatedPayload.invitedBy, validatedPayload.workspace);
 
   const token = generators.generateRandomToken({ prefix: "invite", bytes: 16, encoding: "base64url" });
@@ -66,44 +66,18 @@ exports.createInvitation = async (payload) => {
   validatedPayload.tokenHash = hashing.hash(token);
   validatedPayload.expiresAt = new Date(Date.now() + env.INVITATION.EXPIRES_IN * 60 * 1000);
 
-  const invitation = invitationRepository.createInvitation(validatedPayload);
-  const acceptUrl = `${env.APP_URL}/${workspace.slug}/invitations/accept?invitation=${token}`;
-  const revokeUrl = `${env.APP_URL}/${workspace.slug}/invitations/revoke?invitation=${token}`;
+  const invitation = await invitationRepository.createInvitation(validatedPayload);
 
-  const smtp = {
-    host: env.SMTP.HOST,
-    port: env.SMTP.PORT,
-    user: env.SMTP.USER,
-    pass: env.SMTP.PASSWORD,
-  };
+  await emailService.sendWorkspaceInvitation({
+    email: validatedPayload.email,
+    workspace,
+    inviter,
+    invitationUrl: `${env.APP_URL}/${workspace.slug}/invitations/accept?token=${token}`,
+    expiresIn: env.INVITATION.EXPIRES_IN,
+  });
 
-  const emailMessage = {
-    to: validatedPayload.email,
-    from: smtp.user,
-    subject: `Invitation to join ${workspace.title}`,
-    html: `
-      <p>Hey ${validatedPayload.email.split("@")[0] || "there"},</p>
-      <p>You have been invited to join <strong>${workspace.title}</strong>.</p>
-      <p>Please click the link below to accept your invitation:</p>
-      <p><a href="${acceptUrl}">Accept Invitation</a></p>
-      <p><a href="${revokeUrl}">Revoke Invitation</a></p>
-      <p>This invitation will expire in 5 days.</p>
-      <p>Best regards,<br>${env.APP_NAME} Team</p>
-    `,
-    priority: "high",
-    headers: {
-      Importance: "high",
-      Priority: "urgent",
-      "X-Priority": "1",
-      "X-MSMail-Priority": "High",
-    },
-    messageId: `<${Date.now()}-${invitation._id}@${smtp.host}>`,
-    date: new Date(),
-  };
-
-  await emailHandlers.publish({ emailMessage, smtp });
-
-  return invitation;
+  // Read back so the token hash is never returned
+  return invitationRepository.getInvitationById(invitation._id);
 };
 
 exports.acceptInvitation = async (payload) => {

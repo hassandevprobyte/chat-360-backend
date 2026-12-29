@@ -1,7 +1,12 @@
+const Boom = require("@hapi/boom");
 const asyncHandler = require("express-async-handler");
 
 // Services
 const pulicService = require("./public.service");
+
+// Commons
+const { MESSAGE } = require("../../common/constants");
+const removeUploadedFiles = require("../../common/utils/removeUploadedFiles");
 
 // @desc    Get widget configurations
 // @route   GET /api/v1/widgets/:publicKey
@@ -142,6 +147,14 @@ exports.getMessages = asyncHandler(async (req, res) => {
 // @desc    Send message
 // @route   POST /api/v1/conversations/:id/messages
 // @access  public
+exports.authorizeUpload = (req, res, next) => {
+  if (!req.context?.widget?.settings?.fileUploadEnabled) {
+    throw Boom.forbidden(MESSAGE.error.auth.forbidden);
+  }
+
+  next();
+};
+
 exports.sendMessage = asyncHandler(async (req, res) => {
   const payload = {
     id: req.params.id,
@@ -149,12 +162,17 @@ exports.sendMessage = asyncHandler(async (req, res) => {
     website: req.context?.website?._id,
     widget: req.context?.widget?._id,
     visitor: req.context?.visitor?._id,
-    content: req.body.content,
+    content: req.body.content || undefined,
   };
 
-  const data = await pulicService.sendMessage(payload);
+  try {
+    const data = await pulicService.sendMessage(payload, { attachments: req.files?.attachments });
 
-  res.status(201).json(data);
+    res.status(201).json(data);
+  } catch (error) {
+    await removeUploadedFiles({ files: req.files });
+    throw error;
+  }
 });
 
 // @desc    Read conversation
@@ -187,13 +205,6 @@ exports.closeConversation = asyncHandler(async (req, res) => {
   };
 
   const data = await pulicService.closeConversation(payload);
-
-  res.status(200).json(data);
-});
-
-exports.testWebhook = asyncHandler(async (req, res) => {
-
-  const data = await pulicService.testWebhook(req);
 
   res.status(200).json(data);
 });

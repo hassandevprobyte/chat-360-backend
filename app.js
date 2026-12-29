@@ -32,7 +32,8 @@ const createApp = () => {
   }
 
   // Security
-  app.use(helmet());
+  // blob: previews of picked files, google/gstatic: website icons in the dashboard
+  app.use(helmet({ contentSecurityPolicy: { directives: { imgSrc: ["'self'", "data:", "blob:", "https://www.google.com", "https://*.gstatic.com"] } } }));
   const publicCors = cors({
     origin: true,
     credentials: false,
@@ -70,12 +71,20 @@ const createApp = () => {
   });
 
   app.use("/public", express.static(path.join(__dirname, "public")));
-  app.get("/", healthCheck);
+  app.get("/health", healthCheck);
+
+  // The dashboard build is copied into ./static
+  app.use(express.static(path.join(__dirname, "static")));
 
   // API routes
   app.use("/api/v1", pagination);
   app.use("/api/v1/public", publicRoutes);
   app.use("/api/v1", routes);
+
+  // Dashboard pages: any other address gets index.html
+  app.get(/^\/(?!api\/|public\/)/, (req, res, next) => {
+    res.sendFile(path.join(__dirname, "static/index.html"), (error) => error && next());
+  });
 
   // 404 handler
   app.use((req, res) => {

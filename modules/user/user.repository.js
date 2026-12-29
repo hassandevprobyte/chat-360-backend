@@ -28,7 +28,9 @@ exports.getUsersByIds = async (userIds) => {
 };
 
 exports.getUserPasswordById = async (userId) => {
-  return User.findById(userId).select("+password");
+  const user = await User.findById(userId).select("+password").lean();
+
+  return user?.password;
 };
 
 exports.getUserByEmail = async (email) => {

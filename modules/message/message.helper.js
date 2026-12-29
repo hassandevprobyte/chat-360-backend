@@ -44,7 +44,7 @@ exports.transformMessage = (message) => {
       id: sender?._id || null,
       name: sender?.name || null,
       email: sender?.email || null,
-      avatar: `${env.BASE_URL}/${sender?.avatar?.filePath}` || null,
+      avatar: sender?.avatar?.filePath ? `${env.BASE_URL}/${sender.avatar.filePath}` : null,
       role: sender?.role || null,
     },
     visitor: {

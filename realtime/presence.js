@@ -21,26 +21,22 @@ const setStatus = async (workspaceId, userId, status = STATUSES.PRESENCE.ONLINE)
 
 const heartbeat = async (workspaceId, userId) => {
   const current = await redis.getKey({ key: statusKey(workspaceId, userId) });
-  const status = current ? JSON.parse(current).status : STATUSES.PRESENCE.ONLINE;
+  const status = current ? current.status : STATUSES.PRESENCE.ONLINE;
   return setStatus(workspaceId, userId, status);
 };
 
 const getStatus = async (workspaceId, userId) => {
-  const raw = await redis.getKey({ key: statusKey(workspaceId, userId) });
-  if (!raw) return { status: STATUSES.PRESENCE.OFFLINE, updatedAt: null };
-  try {
-    return JSON.parse(raw);
-  } catch (err) {
-    return { status: STATUSES.PRESENCE.OFFLINE, updatedAt: null };
-  }
+  const current = await redis.getKey({ key: statusKey(workspaceId, userId) });
+
+  return current || { status: STATUSES.PRESENCE.OFFLINE, updatedAt: null };
 };
 
 const listWorkspacePresence = async (workspaceId) => {
-  const redis = redis.getRedis();
-  const userIds = await redis.smembers(membersKey(workspaceId));
+  const client = redis.getRedis();
+  const userIds = await client.smembers(membersKey(workspaceId));
   if (!userIds.length) return [];
 
-  const values = await redis.mget(userIds.map((id) => statusKey(workspaceId, id)));
+  const values = await client.mget(userIds.map((id) => statusKey(workspaceId, id)));
   const stale = [];
   const presence = [];
 
@@ -59,7 +55,7 @@ const listWorkspacePresence = async (workspaceId) => {
   });
 
   if (stale.length) {
-    redis.srem(membersKey(workspaceId), ...stale).catch(() => {});
+    client.srem(membersKey(workspaceId), ...stale).catch(() => {});
   }
   return presence;
 };
@@ -84,7 +80,7 @@ const clearStatus = async (workspaceId, userId) => {
   await Promise.all([
     redis.deleteKey({ key: statusKey(workspaceId, userId) }),
     redis.getRedis().srem(membersKey(workspaceId), String(userId)),
-    redis.deleteKey({ Key: socketsKey(workspaceId, userId) }),
+    redis.deleteKey({ key: socketsKey(workspaceId, userId) }),
   ]);
 };
 

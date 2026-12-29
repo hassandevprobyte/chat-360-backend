@@ -1,3 +1,4 @@
+const Boom = require("@hapi/boom");
 const lodash = require("lodash");
 
 // Services
@@ -11,6 +12,7 @@ const widgetCache = require("../widget/widget.cache");
 // Repositories
 const conversationRepository = require("../conversation/conversation.repository");
 const messageRepository = require("../message/message.repository");
+const visitorRepository = require("../visitor/visitor.repository");
 
 // Validations
 const joi = require("../../config/joi");
@@ -31,7 +33,6 @@ const env = require("../../config/env");
 // Helpers
 const publicHelpers = require("./public.helper");
 const widgetHelpers = require("../widget/widget.helper");
-const messageHelpers = require("../message/message.helper");
 const conversationHelpers = require("../conversation/conversation.helper");
 
 // Commons
@@ -57,7 +58,7 @@ exports.getWidgetConfig = async (payload) => {
 
   const agentsOnline = await presence.countOnlineAgents(String(widget.workspace?._id)).catch(() => 0);
 
-  const widgetPublicConfig = widgetHelpers.transformPublicWidgetConfig(widget, { website, isOnline: agentsOnline > 0, agentsOnline });
+  const widgetPublicConfig = widgetHelpers.transformPublicWidgetConfig(widget, { website, isOnline: agentsOnline > 0, agents: agentsOnline });
 
   return {
     success: true,
@@ -105,7 +106,8 @@ exports.createVisitor = async (payload) => {
       success: true,
       message: `[${env.APP_NAME}] Visitor initialized successfully`,
       data: {
-        visitor: publicHelpers.transformVisitorPayload(visitor),
+        // The widget stores anonymousId and sends it back on the next visit, so it gets the secret key, not the visible ID
+        visitor: { ...publicHelpers.transformVisitorPayload(visitor), anonymousId: await visitorRepository.getResumeKey(visitor?._id) },
         activeConversation: conversation ? await publicHelpers.transformConversationPayload(conversation) : null,
         visitorToken,
       },
@@ -129,7 +131,7 @@ exports.identifyVisitor = async (payload) => {
   const updatePayload = { id: existingVisitor?._id, workspace: workspace?._id, isIdentified: true, lastActiveAt: new Date() };
 
   if (validatedPayload.title && validatedPayload.title !== existingVisitor?.title) {
-    updatePayload.title = cleanText(validatedPayload.title, { maxLength: 120 });
+    updatePayload.title = sanitize.cleanText(validatedPayload.title, { maxLength: 120 });
   }
 
   if (validatedPayload.email && validatedPayload.email !== existingVisitor?.email) {
@@ -137,7 +139,7 @@ exports.identifyVisitor = async (payload) => {
   }
 
   if (validatedPayload.phone && validatedPayload.phone !== existingVisitor?.phone) {
-    updatePayload.phone = cleanText(validatedPayload.phone, { maxLength: 40 });
+    updatePayload.phone = sanitize.cleanText(validatedPayload.phone, { maxLength: 40 });
   }
 
   if (validatedPayload.metadata && !lodash.isEqual(validatedPayload.metadata, existingVisitor?.metadata)) {
@@ -157,7 +159,7 @@ exports.identifyVisitor = async (payload) => {
   return {
     success: true,
     message: `[${env.APP_NAME}] Visitor identified successfully`,
-    data: visitor,
+    data: publicHelpers.transformVisitorPayload(visitor),
   };
 };
 
@@ -215,7 +217,7 @@ exports.offlineVisitor = async (payload) => {
   return {
     success: true,
     message: `[${env.APP_NAME}] Visitor offline successfully`,
-    data: visitor,
+    data: publicHelpers.transformVisitorPayload(visitor),
   };
 };
 
@@ -229,6 +231,14 @@ exports.startConversation = async (payload) => {
     widgetValidation.throwErrorIfWidgetDoesNotExistInContextOfWorkspaceAndWebsite(validatedPayload.widget, validatedPayload.workspace, validatedPayload.website),
     visitorValidation.throwErrorIfVisitorDoesNotExistInContext(validatedPayload.visitor, validatedPayload.workspace, validatedPayload.website, validatedPayload.widget),
   ]);
+
+  if (!visitor.isIdentified) {
+    const details = publicHelpers.parseVisitorDetails(widget?.settings?.preChatForm?.fields, validatedPayload.content);
+
+    if (Object.keys(details).length) {
+      await exports.identifyVisitor({ workspace: String(workspace._id), website: String(website._id), widget: String(widget._id), visitor: String(visitor._id), metadata: visitor.metadata, ...details });
+    }
+  }
 
   const now = new Date();
 
@@ -270,8 +280,8 @@ exports.startConversation = async (payload) => {
     success: true,
     message: `[${env.APP_NAME}] Conversation started successfully`,
     data: {
-      conversation: updatedConversation,
-      message,
+      conversation: publicHelpers.toVisitorConversation(updatedConversation),
+      message: publicHelpers.toVisitorMessage(message),
       created,
     },
   };
@@ -298,7 +308,7 @@ exports.getConversation = async (payload) => {
   return {
     success: true,
     message: `[${env.APP_NAME}] Conversation fetched successfully`,
-    data: conversation,
+    data: publicHelpers.toVisitorConversation(conversation),
   };
 };
 
@@ -322,6 +332,8 @@ exports.getMessages = async (payload) => {
   const filters = {
     workspace: String(workspace?._id),
     conversation: String(conversation?._id),
+    // Staff notes stay in the dashboard
+    type: { $ne: TYPES.MESSAGE.INTERNAL_NOTE },
   };
 
   const messages = await messageService.getAllMessages(filters);
@@ -329,12 +341,16 @@ exports.getMessages = async (payload) => {
   return {
     success: true,
     message: `[${env.APP_NAME}] Conversation messages fetched successfully`,
-    data: messages,
+    data: messages.map(publicHelpers.toVisitorMessage),
   };
 };
 
-exports.sendMessage = async (payload) => {
+exports.sendMessage = async (payload, attachmentPayload) => {
   const validatedPayload = joi.validate(payload, joiSchema.sendMessage);
+
+  if (!validatedPayload.content && !attachmentPayload?.attachments?.length) {
+    throw Boom.badRequest("Message is required");
+  }
 
   const [workspace, website, widget, visitor, conversation] = await Promise.all([
     workspaceValidation.throwErrorIfWorkspaceDoesNotExist(validatedPayload.workspace),
@@ -352,7 +368,7 @@ exports.sendMessage = async (payload) => {
 
   const now = new Date();
 
-  const message = await messageService.createMessage({
+  const messagePayload = {
     workspace: workspace?._id,
     conversation: conversation?._id,
     senderType: TYPES.SENDER.VISITOR,
@@ -360,7 +376,9 @@ exports.sendMessage = async (payload) => {
     type: TYPES.MESSAGE.TEXT,
     content: sanitize.cleanText(validatedPayload.content, { maxLength: 10000 }),
     deliveredAt: now,
-  });
+  };
+
+  const message = await messageService.createMessage(messagePayload, attachmentPayload);
 
   await conversationService.updateConversation({
     id: conversation?._id,
@@ -374,7 +392,7 @@ exports.sendMessage = async (payload) => {
   return {
     success: true,
     message: `[${env.APP_NAME}] Conversation message sent successfully`,
-    data: messageHelpers.transformMessage(message),
+    data: publicHelpers.toVisitorMessage(message),
   };
 };
 
@@ -475,10 +493,6 @@ exports.closeConversation = async (payload) => {
   return {
     success: true,
     message: `[${env.APP_NAME}] Conversation closed successfully`,
-    data: updatedConversation,
+    data: publicHelpers.toVisitorConversation(updatedConversation),
   };
-};
-
-exports.testWebhook = async (payload) => {
-  console.log("Webhook => ", payload);
 };

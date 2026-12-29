@@ -66,6 +66,9 @@ const registerRoutes = (routes, { permissions = false } = {}) => {
 
 router.use("/auth", authLimiter, require("./auth/auth.route"));
 
+// Before the workspace check: the person accepting is not a member yet. The token and their email are checked instead.
+router.patch("/:slug/invitations", protect, apiLimiter, require("./invitation/invitation.controller").acceptInvitation);
+
 router.use("/", protect, apiLimiter, requirePlatformAccess, registerRoutes(platformRoutes, { permissions: true }));
 router.use("/:slug", protect, apiLimiter, requireWorkspaceContext, requireWorkspaceAccess, registerRoutes(workspaceRoutes, { permissions: true }));
 

@@ -1,5 +1,8 @@
 const Boom = require("@hapi/boom");
 
+// Utilities
+const { cleanText } = require("../utils/sanitize");
+
 // Constants
 const { CURRENCY } = require("../constants");
 

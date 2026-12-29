@@ -13,6 +13,8 @@ const { MESSAGE, STATUSES, TIMEZONE, LOCALES } = require("../../common/constants
 const sanitize = require("../../common/utils/sanitize");
 const hashing = require("../../common/utils/hashing");
 
+const fileUrl = (file) => (file?.filePath ? `${env.BASE_URL}/${file.filePath}` : null);
+
 exports.buildEmbedSnippet = (publicKey, widgetUrl = env.BASE_URL) => {
   return `<script src="${widgetUrl}/public/embed/widget.js" data-widget="${publicKey}" async></script>`;
 };
@@ -79,6 +81,9 @@ exports.requestOriginHost = (req) => {
   return origin ? sanitize.originToHost(origin) : null;
 };
 
+// The chat window runs in a frame on our own widget domain
+exports.isWidgetHost = (originHost) => originHost === new URL(env.WIDGET_URL).hostname;
+
 exports.isOriginAllowed = (website, originHost) => {
   const domains = [website.domain, ...(website.allowedDomains || [])];
 
@@ -131,8 +136,8 @@ exports.transformPublicWidgetConfig = (widget, { website, isOnline = false, agen
       offline: message?.offline,
     },
     header: {
-      logo: `${env.BASE_URL}/${header?.logo?.filePath}` || null,
-      avatar: `${env.BASE_URL}/${header?.avatar?.filePath}` || null,
+      logo: fileUrl(header?.logo),
+      avatar: fileUrl(header?.avatar),
       title: header?.title,
       subtitle: header?.subtitle,
     },
@@ -152,7 +157,7 @@ exports.transformPublicWidgetConfig = (widget, { website, isOnline = false, agen
     },
     branding: {
       showBranding: Boolean(branding.showBranding),
-      logo: `${env.BASE_URL}/${branding?.logo?.filePath}` || null,
+      logo: fileUrl(branding?.logo),
       text: branding?.text || null,
       url: branding?.url || null,
     },

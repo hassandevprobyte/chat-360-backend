@@ -6,6 +6,9 @@ const workspaceService = require("./workspace.service");
 // Scope
 const workspaceScope = require("./workspace.scope");
 
+// Constants
+const { ACTIONS, PLATFORM_ROLES } = require("../../common/constants");
+
 // @desc    Get all workspace
 // @route   GET /api/v1/workspaces/all
 // @access  Private
@@ -43,7 +46,7 @@ exports.getWorkspacesWithPagination = asyncHandler(async (req, res) => {
 // @route   GET /api/v1/workspaces/:id
 // @access  Private
 exports.getWorkspaceById = asyncHandler(async (req, res) => {
-  await workspaceScope.authorizeByScope(req.context?.user, req.context?.workspace?._id);
+  await workspaceScope.authorizeByScope(req.context?.user, req.context?.workspace?._id, ACTIONS.READ);
 
   const data = await workspaceService.getWorkspaceById(req?.context?.workspace?._id);
 
@@ -81,7 +84,7 @@ exports.createWorkspace = asyncHandler(async (req, res) => {
 // @route   PATCH /api/v1/workspaces/:id
 // @access  Private
 exports.updateWorkspace = asyncHandler(async (req, res) => {
-  await workspaceScope.authorizeByScope(req.context?.user, req.context?.workspace?._id || req.params.id);
+  await workspaceScope.authorizeByScope(req.context?.user, req.context?.workspace?._id || req.params.id, ACTIONS.UPDATE);
 
   const payload = {
     id: req?.context?.workspace?._id || req.params.id,
@@ -91,7 +94,8 @@ exports.updateWorkspace = asyncHandler(async (req, res) => {
     industry: req.body.industry,
     companySize: req.body.companySize,
     description: req.body.description,
-    status: req.body.status,
+    // Only a super admin can suspend or reactivate a workspace
+    status: req.context?.user?.role === PLATFORM_ROLES.SUPER_ADMIN ? req.body.status : undefined,
     settings: req.body.settings,
   };
 
@@ -109,7 +113,7 @@ exports.updateWorkspace = asyncHandler(async (req, res) => {
 // @route   DELETE /api/v1/workspaces/:id
 // @access  Private
 exports.deleteWorkspace = asyncHandler(async (req, res) => {
-  await workspaceScope.authorizeByScope(req.context?.user, req.context?.workspace?._id || req.params.id);
+  await workspaceScope.authorizeByScope(req.context?.user, req.context?.workspace?._id || req.params.id, ACTIONS.DELETE);
 
   const data = await workspaceService.deleteWorkspace(req?.context?.workspace?._id || req.params.id);
 

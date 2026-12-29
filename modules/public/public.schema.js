@@ -45,6 +45,12 @@ exports.identifyVisitor = Joi.object({
   metadata: Joi.object().unknown(true).default({}),
 });
 
+exports.visitorDetails = Joi.object({
+  title: Joi.string().trim().max(120),
+  email: Joi.string().trim().lowercase().email().max(254),
+  phone: Joi.string().trim().max(40),
+});
+
 exports.trackVisitor = Joi.object({
   workspace: Joi.objectId().required(),
   website: Joi.objectId().required(),

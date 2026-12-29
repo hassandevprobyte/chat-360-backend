@@ -13,5 +13,5 @@ exports.addAttachments = Joi.object({
     .required(),
   resourceId: Joi.objectId().required(),
   files: Joi.array().items(Joi.object().unknown(true)).min(1).required(),
-  uploadedBy: Joi.objectId().required(),
+  uploadedBy: Joi.objectId(),
 });

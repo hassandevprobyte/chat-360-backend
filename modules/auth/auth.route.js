@@ -11,8 +11,9 @@ router.post("/signup", authController.signup);
 router.post("/login", authController.login);
 router.get("/refresh", authController.refresh);
 router.post("/logout", authController.logout);
-router.post("/verify-email", protect, authController.verifyEmail);
+router.post(["/verify-email", "/verifyEmail"], protect, authController.verifyEmail);
 router.post("/resend-verification", protect, authController.resendVerification);
+router.get("/resendOtp", protect, authController.resendVerification);
 router.patch("/change-password", protect, authController.changePassword);
 
 module.exports = router;

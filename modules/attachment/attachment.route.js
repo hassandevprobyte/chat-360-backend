@@ -17,7 +17,10 @@ const upload = uploadMiddleware({
   field: "files",
 });
 
-router.route("/resource/:resource/:resourceId").get(attachmentController.getAttachmentsByResource).post(uploadLimiter, upload, attachmentController.addAttachmentsByResource);
-router.route("/:id").get(attachmentController.getAttachmentById).delete(attachmentController.deleteAttachment);
+router
+  .route("/resource/:resource/:resourceId")
+  .all(attachmentController.authorizeResource)
+  .get(attachmentController.getAttachmentsByResource).post(uploadLimiter, upload, attachmentController.addAttachmentsByResource);
+router.route("/:id").all(attachmentController.authorizeAttachment).get(attachmentController.getAttachmentById).delete(attachmentController.deleteAttachment);
 
 module.exports = router;

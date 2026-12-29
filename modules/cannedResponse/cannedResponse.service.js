@@ -20,7 +20,7 @@ exports.extractPlaceholders = (content) => {
 };
 
 exports.renderTemplate = (content, variables = {}) => {
-  return content.replace(PLACEHOLDER_REGEX, (match, key) => {
+  return content.replace(CANNED_RESPONSE.PLACEHOLDER_REGEX, (match, key) => {
     if (!Object.hasOwn(variables, key)) {
       return match;
     }

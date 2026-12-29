@@ -3,6 +3,23 @@ const asyncHandler = require("express-async-handler");
 // Services
 const attachmentService = require("./attachment.service");
 
+// Validations
+const attachmentValidation = require("./attachment.validation");
+
+// Runs before the upload so nothing is written for a resource of another workspace
+exports.authorizeResource = asyncHandler(async (req, res, next) => {
+  await attachmentValidation.throwErrorIfResourceDoesNotExistInContextOfWorkspace(req.params.resource, req.params.resourceId, req.context?.workspace?._id);
+
+  next();
+});
+
+exports.authorizeAttachment = asyncHandler(async (req, res, next) => {
+  const attachment = await attachmentService.getAttachmentById(req.params.id);
+  await attachmentValidation.throwErrorIfResourceDoesNotExistInContextOfWorkspace(attachment.resource, attachment.resourceId, req.context?.workspace?._id);
+
+  next();
+});
+
 // @desc    Get attachment by id
 // @route   GET /api/v1/attachments/:id
 // @access  Private
@@ -42,15 +59,6 @@ exports.addAttachmentsByResource = asyncHandler(async (req, res) => {
 // @access  Private
 exports.deleteAttachment = asyncHandler(async (req, res) => {
   const data = await attachmentService.deleteAttachment(req.params.id);
-
-  res.status(200).json(data);
-});
-
-// @desc    Delete attachments
-// @route   DELETE /api/v1/attachments/
-// @access  Private
-exports.deleteAttachment = asyncHandler(async (req, res) => {
-  const data = await attachmentService.deleteAttachments(req.body.ids);
 
   res.status(200).json(data);
 });

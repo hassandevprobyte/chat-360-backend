@@ -21,7 +21,7 @@ exports.seedSuperAdmin = async () => {
           role: PLATFORM_ROLES.SUPER_ADMIN,
           isActive: true,
           isEmailVerified: true,
-          isVerifiedAt: new Date(),
+          emailVerifiedAt: new Date(),
         },
       },
       {

@@ -37,7 +37,8 @@ const AttachmentSchema = new mongoose.Schema(
     uploadedBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: MODELS.USER,
-      required: [true, "Uploaded by is required"],
+      // Empty for files sent by a visitor
+      default: null,
     },
   },
   { timestamps: true },

@@ -66,8 +66,9 @@ exports.createInvitation = asyncHandler(async (req, res) => {
 // @access  Private
 exports.acceptInvitation = asyncHandler(async (req, res) => {
   const payload = {
-    token: req.body.token,
-    id: req.context?.user?._id,
+    // The dashboard sends the token in the address
+    token: req.body?.token || req.query.token,
+    user: req.context?.user?._id,
   };
 
   const data = await invitationService.acceptInvitation(payload);
@@ -80,8 +81,9 @@ exports.acceptInvitation = asyncHandler(async (req, res) => {
 // @access  Private
 exports.revokeInvitation = asyncHandler(async (req, res) => {
   const payload = {
-    token: req.body.token,
-    id: req.context?.user?._id,
+    // The dashboard sends the token in the address
+    token: req.body?.token || req.query.token,
+    user: req.context?.user?._id,
   };
 
   const data = await invitationService.revokeInvitation(payload);

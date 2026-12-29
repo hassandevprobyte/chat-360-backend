@@ -1,7 +1,11 @@
 const Boom = require("@hapi/boom");
 
+// Repositories
+const conversationRepository = require("../../modules/conversation/conversation.repository");
+
 // Validations
 const conversationValidation = require("../../modules/conversation/conversation.validation");
+const workspaceValidation = require("../../modules/workspace/workspace.validation");
 
 // Realtime
 const presence = require("../presence");
@@ -89,62 +93,64 @@ module.exports = async (io, socket) => {
     }
   };
 
-  // Join workspace
-  socket.on("workspace:join", async (payload = {}, cb) => {
-    let workspaceId;
+  const joinWorkspaceRoom = async (workspaceId) => {
+    // Avoid registering presence or joining the room more than once
+    // for the same socket.
+    if (joinedWorkspaces.has(workspaceId)) {
+      return joinedWorkspaces.get(workspaceId);
+    }
+
+    // Authorize the user before joining the room.
+    const access = await joinWorkspace(socket, workspaceId);
+
+    // Join the Socket.IO workspace room.
+    await socket.join(SOCKET_ROOMS.workspace(workspaceId));
+
     let presenceRegistered = false;
 
     try {
-      workspaceId = String(requireObjectId(payload.workspaceId, "Workspace"));
+      // Register this socket for workspace presence.
+      await presence.registerSocket(workspaceId, userId, socket.id);
 
-      // Avoid registering presence or joining the room more than once
-      // for the same socket.
-      if (joinedWorkspaces.has(workspaceId)) {
-        const access = joinedWorkspaces.get(workspaceId);
+      presenceRegistered = true;
 
-        return ack(cb, {
-          ok: true,
-          workspaceId,
-          role: access.role,
-          permissions: access.permissions,
-        });
+      await presence.setStatus(workspaceId, userId, STATUSES.PRESENCE.ONLINE);
+
+      // The tab was closed while joining, so the disconnect cleanup has already run
+      if (!socket.connected) {
+        throw Boom.badRequest("Socket disconnected");
       }
 
-      // Authorize the user before joining the room.
-      const access = await joinWorkspace(socket, workspaceId);
-
-      // Join the Socket.IO workspace room.
-      await socket.join(SOCKET_ROOMS.workspace(workspaceId));
-
-      try {
-        // Register this socket for workspace presence.
-        await presence.registerSocket(workspaceId, userId, socket.id);
-
-        presenceRegistered = true;
-
-        await presence.setStatus(workspaceId, userId, STATUSES.PRESENCE.ONLINE);
-
-        // Store access only after the join and presence operations succeed.
-        joinedWorkspaces.set(workspaceId, access);
-      } catch (error) {
-        // Roll back partial setup.
-        if (presenceRegistered) {
-          await leaveWorkspacePresence(workspaceId);
-        }
-
-        await socket.leave(SOCKET_ROOMS.workspace(workspaceId));
-
-        throw error;
+      // Store access only after the join and presence operations succeed.
+      joinedWorkspaces.set(workspaceId, access);
+    } catch (error) {
+      // Roll back partial setup.
+      if (presenceRegistered) {
+        await leaveWorkspacePresence(workspaceId);
       }
 
-      const avatar = user.avatar?.filePath ? `${env.BASE_URL}/${user.avatar.filePath}` : "";
+      await socket.leave(SOCKET_ROOMS.workspace(workspaceId));
 
-      emitters.toWorkspace(workspaceId, SOCKET_EVENTS.AGENT_ONLINE, {
-        userId,
-        name: user.name,
-        avatar,
-        status: STATUSES.PRESENCE.ONLINE,
-      });
+      throw error;
+    }
+
+    const avatar = user.avatar?.filePath ? `${env.BASE_URL}/${user.avatar.filePath}` : "";
+
+    emitters.toWorkspace(workspaceId, SOCKET_EVENTS.AGENT_ONLINE, {
+      userId,
+      name: user.name,
+      avatar,
+      status: STATUSES.PRESENCE.ONLINE,
+    });
+
+    return access;
+  };
+
+  // Join workspace
+  socket.on("workspace:join", async (payload = {}, cb) => {
+    try {
+      const workspaceId = String(requireObjectId(payload.workspaceId, "Workspace"));
+      const access = await joinWorkspaceRoom(workspaceId);
 
       ack(cb, {
         ok: true,
@@ -251,23 +257,43 @@ module.exports = async (io, socket) => {
     }
   });
 
+  // The dashboard never sends conversation:join, so the visitor is looked up on the first typing event.
+  const typingTargets = new Map();
+
+  const findTypingTarget = async (conversationId) => {
+    const known = conversationRooms.get(conversationId) || typingTargets.get(conversationId);
+
+    if (known) {
+      return joinedWorkspaces.has(known.workspaceId) ? known : null;
+    }
+
+    for (const workspaceId of joinedWorkspaces.keys()) {
+      const conversation = await conversationRepository.getConversationByIdAndWorkspaceId(conversationId, workspaceId);
+
+      if (conversation) {
+        const target = { workspaceId, visitorId: conversation.visitor?._id ? String(conversation.visitor._id) : null };
+        typingTargets.set(conversationId, target);
+
+        return target;
+      }
+    }
+
+    return null;
+  };
+
   // Relay typing events to other agents and the visitor.
   const relayTyping = (event) => {
     return async (payload = {}) => {
       try {
         const conversationId = String(requireObjectId(payload.conversationId, "Conversation"));
 
-        const conversation = conversationRooms.get(conversationId);
+        const conversation = await findTypingTarget(conversationId);
 
         if (!conversation) {
           return;
         }
 
         const room = SOCKET_ROOMS.conversation(conversationId);
-
-        if (!socket.rooms.has(room)) {
-          return;
-        }
 
         const eventPayload = {
           conversationId,
@@ -293,9 +319,10 @@ module.exports = async (io, socket) => {
     };
   };
 
-  socket.on("typing:start", relayTyping(SOCKET_EVENTS.TYPING_START));
+  // The dashboard and widget send the dotted names (typing.start)
+  ["typing:start", SOCKET_EVENTS.TYPING_START].forEach((name) => socket.on(name, relayTyping(SOCKET_EVENTS.TYPING_START)));
 
-  socket.on("typing:stop", relayTyping(SOCKET_EVENTS.TYPING_STOP));
+  ["typing:stop", SOCKET_EVENTS.TYPING_STOP].forEach((name) => socket.on(name, relayTyping(SOCKET_EVENTS.TYPING_STOP)));
 
   // Update agent presence.
   socket.on("presence:update", async (payload = {}, cb) => {
@@ -341,8 +368,24 @@ module.exports = async (io, socket) => {
     }
   });
 
+  // The dashboard sends no heartbeat, so an open connection keeps its agent online.
+  const presenceTimer = setInterval(
+    () => {
+      if (!socket.connected) {
+        return clearInterval(presenceTimer);
+      }
+
+      joinedWorkspaces.forEach((access, workspaceId) => {
+        presence.heartbeat(workspaceId, userId).catch((error) => console.error("[Socket] Presence refresh error:", error));
+      });
+    },
+    (env.TTL.PRESENCE * 1000) / 3,
+  );
+
   // Disconnect cleanup.
   socket.on("disconnect", async () => {
+    clearInterval(presenceTimer);
+
     try {
       const workspaceIds = [...joinedWorkspaces.keys()];
 
@@ -362,4 +405,17 @@ module.exports = async (io, socket) => {
       console.error("[Socket] Disconnect cleanup error:", error);
     }
   });
+
+  // The dashboard names its workspace (the slug from its address) when it connects and never sends workspace:join.
+  const { workspace: slug } = socket.handshake.auth || {};
+
+  if (typeof slug === "string" && slug) {
+    try {
+      const workspace = await workspaceValidation.throwErrorIfWorkspaceSlugDoesNotExist(slug);
+
+      await joinWorkspaceRoom(String(workspace._id));
+    } catch (error) {
+      console.error("[Socket] Workspace auto join error:", error.message);
+    }
+  }
 };
