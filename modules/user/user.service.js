@@ -11,6 +11,9 @@ const userValidation = require("./user.validation");
 // Constants
 const { MODELS } = require("../../common/constants");
 
+// Helpers
+const attachmentHelpers = require("../attachment/attachment.helper");
+
 // Commons
 const removeUploadedFiles = require("../../common/utils/removeUploadedFiles");
 

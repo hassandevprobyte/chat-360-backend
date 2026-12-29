@@ -1,10 +1,12 @@
+const lodash = require("lodash");
+
 const env = require("../../config/env");
 
 // Handlers
 const emailHandler = require("../../jobs/handlers/email.handler");
 
 // Queue email
-queueEmail = async ({ to, subject, template, context = {}, jobOptions = {} }) => {
+const queueEmail = async ({ to, subject, template, context = {}, jobOptions = {} }) => {
   if (!to) {
     console.warn({ template }, "Email skipped: no recipient");
     return null;
@@ -26,17 +28,6 @@ queueEmail = async ({ to, subject, template, context = {}, jobOptions = {} }) =>
   }
 };
 
-// Send template email
-sendTemplateEmail = async ({ to, subject, template, context = {}, jobOptions }) => {
-  return queueEmail({
-    to,
-    subject,
-    template,
-    context,
-    jobOptions,
-  });
-};
-
 // Generate dashboard links
 const link = (pathname, params = {}) => {
   const url = new URL(pathname, env.APP_URL);
@@ -50,21 +41,21 @@ const link = (pathname, params = {}) => {
 
 // Public API
 
-exports.sendVerificationEmail = ({ data, token }) => {
-  return sendTemplateEmail({
+exports.sendVerificationEmail = (data) => {
+  return queueEmail({
     to: data.email,
-    subject: `Confirm your ${env.APP_NAME} email address`,
+    subject: `[${env.APP_NAME}] Email verification`,
     template: "email-verification",
     context: {
-      name: data.name,
+      name: lodash.startCase(data.name),
       otp: data.otp,
-      expiresIn: env.tokens.emailVerificationExpiresIn,
+      expiresIn: data.expiresIn,
     },
   });
 };
 
-exports.sendWelcomeEmail = ({ to, name, message, actionUrl, actionLabel = "Open dashboard" }) =>
-  sendTemplateEmail({
+exports.sendWelcomeEmail = ({ to, name, message, actionUrl, actionLabel = "Open dashboard" }) => {
+  return queueEmail({
     to,
     subject: `Welcome to ${env.APP_NAME}`,
     template: "welcome",
@@ -74,9 +65,10 @@ exports.sendWelcomeEmail = ({ to, name, message, actionUrl, actionLabel = "Open 
       dashboardUrl: env.APP_URL,
     },
   });
+};
 
-exports.sendPasswordResetEmail = ({ user, token }) =>
-  sendTemplateEmail({
+exports.sendPasswordResetEmail = ({ user, token }) => {
+  return queueEmail({
     to: user.email,
     subject: `Reset your ${env.app.name} password`,
     template: "reset-password",
@@ -86,9 +78,10 @@ exports.sendPasswordResetEmail = ({ user, token }) =>
       expiresIn: env.tokens.passwordResetExpiresIn,
     },
   });
+};
 
-exports.sendWorkspaceInvitation = ({ email, token, workspace, inviter, invitee, role }) =>
-  sendTemplateEmail({
+exports.sendWorkspaceInvitation = ({ email, token, workspace, inviter, invitee, role }) => {
+  return queueEmail({
     to: email,
     subject: `${inviter.name} invited you to ${workspace.name}`,
     template: "workspace-invitation",
@@ -102,9 +95,10 @@ exports.sendWorkspaceInvitation = ({ email, token, workspace, inviter, invitee, 
       expiresIn: env.tokens.invitationExpiresIn,
     },
   });
+};
 
-exports.sendNewConversationEmail = ({ to, workspace, website, visitor, conversationId, preview }) =>
-  sendTemplateEmail({
+exports.sendNewConversationEmail = ({ to, workspace, website, visitor, conversationId, preview }) => {
+  return queueEmail({
     to,
     subject: `New chat in ${workspace.name}`,
     template: "new-conversation",
@@ -117,9 +111,10 @@ exports.sendNewConversationEmail = ({ to, workspace, website, visitor, conversat
       conversationUrl: link(`/workspaces/${workspace._id}/conversations/${conversationId}`),
     },
   });
+};
 
-exports.sendConversationNotification = ({ to, workspace, visitor, conversationId, preview }) =>
-  sendTemplateEmail({
+exports.sendConversationNotification = ({ to, workspace, visitor, conversationId, preview }) => {
+  return queueEmail({
     to,
     subject: `New message from ${visitor.name || "a visitor"}`,
     template: "new-message",
@@ -130,9 +125,10 @@ exports.sendConversationNotification = ({ to, workspace, visitor, conversationId
       conversationUrl: link(`/workspaces/${workspace._id}/conversations/${conversationId}`),
     },
   });
+};
 
-exports.sendGenericNotification = ({ to, title, message, actionUrl, actionLabel = "Open dashboard" }) =>
-  sendTemplateEmail({
+exports.sendGenericNotification = ({ to, title, message, actionUrl, actionLabel = "Open dashboard" }) => {
+  return queueEmail({
     to,
     subject: title,
     template: "notification",
@@ -143,3 +139,4 @@ exports.sendGenericNotification = ({ to, title, message, actionUrl, actionLabel 
       actionLabel,
     },
   });
+};

@@ -5,6 +5,7 @@ const userService = require("../user/user.service");
 const otpService = require("../../services/otp/otp.service");
 const workspaceService = require("../workspace/workspace.service");
 const invitationService = require("../invitation/invitation.service");
+const emailService = require("../../services/email/email.service");
 
 // Repositories
 const userRepository = require("../user/user.repository");
@@ -199,41 +200,10 @@ exports.login = async (payload) => {
   await authValidation.throwErrorIfPasswordIncorrect(validatedPayload.password, user?.password);
   authValidation.throwErrorIfUserIsInactive(user);
 
+  const otp = await otpService.createOtp({ key: `${user._id}:otp` });
+  emailService.sendVerificationEmail({ email: user?.email, name: user?.name, otp, expiresIn: env.OTP.EXPIRY_MINUTES });
+
   const userData = userHelpers.transformUser(user);
-
-  if (!env.REDIS.DISABLED) {
-    const otp = await otpService.createOtp({ key: `${user._id}:otp` });
-
-    const smtp = {
-      host: env.SMTP.HOST,
-      port: env.SMTP.PORT,
-      user: env.SMTP.USER,
-      pass: env.SMTP.PASSWORD,
-    };
-
-    const emailMessage = {
-      to: user.email,
-      from: smtp.user,
-      subject: "Email Verification",
-      html: `<p>Dear ${user.name},</p>
-           <p>Thank you for signing up. Please use the following OTP to verify your email address:</p>
-           <h2>${otp}</h2>
-           <p>Best regards,<br>${env.APP_NAME} Team</p>`,
-      cc: [],
-      bcc: [],
-      priority: "high",
-      headers: {
-        Importance: "high",
-        Priority: "urgent",
-        "X-Priority": "1",
-        "X-MSMail-Priority": "High",
-      },
-      messageId: `<${Date.now()}-${user._id}-@${smtp.host}>`,
-      date: new Date(),
-    };
-
-    await emailHandlers.publish({ emailMessage, smtp });
-  }
 
   if (userData.role !== PLATFORM_ROLES.SUPER_ADMIN) {
     if (validatedPayload.invitation) {

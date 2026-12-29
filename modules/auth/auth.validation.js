@@ -31,7 +31,7 @@ exports.throwErrorIfPasswordIncorrect = async (plainPassword, encryptedPassword)
     throw Boom.badRequest(MESSAGE.error.auth.invalidCredentials);
   }
 
-  return user;
+  return true;
 };
 
 exports.throwErrorIfUserEmailIsVerified = async (userId) => {

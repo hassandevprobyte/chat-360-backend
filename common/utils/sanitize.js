@@ -42,7 +42,7 @@ exports.originToHost = (origin = "") => {
   try {
     return new URL(origin).hostname.toLowerCase();
   } catch (err) {
-    return normalizeDomain(origin);
+    return exports.normalizeDomain(origin);
   }
 };
 
@@ -51,8 +51,8 @@ exports.originToHost = (origin = "") => {
  * leading wildcard (`*.example.com`). Deliberately conservative.
  */
 exports.domainMatches = (candidateHost, allowed) => {
-  const host = normalizeDomain(candidateHost);
-  const pattern = normalizeDomain(allowed);
+  const host = exports.normalizeDomain(candidateHost);
+  const pattern = exports.normalizeDomain(allowed);
   if (!host || !pattern) return false;
   if (pattern === host) return true;
   if (pattern.startsWith("*.")) {
@@ -64,7 +64,7 @@ exports.domainMatches = (candidateHost, allowed) => {
 
 /** Truncates a URL to origin + path, dropping query strings that may hold PII. */
 exports.safePageUrl = (value = "", maxLength = 512) => {
-  const raw = cleanText(value, { maxLength });
+  const raw = exports.cleanText(value, { maxLength });
   if (!raw) return raw;
   try {
     const url = new URL(raw);

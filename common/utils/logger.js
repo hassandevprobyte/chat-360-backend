@@ -83,7 +83,7 @@ const logger = winston.createLogger({
           format: combine(colorize(), simple()),
         })
       : null,
-  ],
+  ].filter(Boolean),
 });
 
 module.exports = logger;

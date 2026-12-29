@@ -221,7 +221,7 @@ exports.verifySMTP = async (smtp) => {
   }
 };
 
-exports.sendMail = async (emailMessage) => {
+exports.sendMail = async (emailMessage, smtp) => {
   try {
     const email = await transporter(smtp).sendMail(emailMessage);
 
