@@ -54,15 +54,31 @@ exports.sendVerificationEmail = (data) => {
   });
 };
 
-exports.sendWelcomeEmail = ({ to, name, message, actionUrl, actionLabel = "Open dashboard" }) => {
+exports.sendWelcomeEmail = (data) => {
   return queueEmail({
-    to,
+    to: data.email,
     subject: `Welcome to ${env.APP_NAME}`,
     template: "welcome",
     context: {
       appName: env.APP_NAME,
-      name,
+      name: lodash.startCase(data.name),
       dashboardUrl: env.APP_URL,
+    },
+  });
+};
+
+exports.sendWorkspaceInvitation = (data) => {
+  return queueEmail({
+    to: data.email,
+    subject: `[${env.APP_NAME}] Invitation to join ${lodash.startCase(data.workspaceName)}`,
+    template: "workspace-invitation",
+    context: {
+      appName: env.APP_NAME,
+      inviteeName: data.email.split("@")[0],
+      inviterName: lodash.startCase(data.inviterName),
+      workspaceName: lodash.startCase(data.workspaceName),
+      invitationUrl: data.invitationUrl,
+      expiresIn: data.expiresIn,
     },
   });
 };
@@ -76,21 +92,6 @@ exports.sendPasswordResetEmail = ({ user, token }) => {
       name: user.name,
       resetUrl: link("/reset-password", { token }),
       expiresIn: env.tokens.passwordResetExpiresIn,
-    },
-  });
-};
-
-exports.sendWorkspaceInvitation = ({ email, workspace, inviter, invitationUrl, expiresIn }) => {
-  return queueEmail({
-    to: email,
-    subject: `Invitation to join ${lodash.startCase(workspace.title)}`,
-    template: "invitation",
-    context: {
-      inviteeName: email.split("@")[0],
-      inviterName: lodash.startCase(inviter.name),
-      workspaceName: lodash.startCase(workspace.title),
-      invitationUrl,
-      expiresIn,
     },
   });
 };

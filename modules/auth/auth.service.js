@@ -26,21 +26,6 @@ const userHelpers = require("../user/user.helper");
 const { PLATFORM_ROLES, TYPES } = require("../../common/constants");
 const authHelpers = require("../../common/helpers/authHelper");
 
-// A failed email must not block signup or login: the code can be sent again
-const sendVerificationCode = async (user) => {
-  if (env.REDIS.DISABLED) {
-    return;
-  }
-
-  try {
-    const otp = await otpService.createOtp({ key: `${user._id}:otp` });
-
-    await emailService.sendVerificationEmail({ email: user.email, name: user.name, otp, expiresIn: env.OTP.EXPIRY_MINUTES });
-  } catch (error) {
-    console.error("Verification email could not be sent:", error.message);
-  }
-};
-
 exports.signup = async (payload) => {
   const validatedPayload = joi.validate(payload, joiSchema.signup);
 
@@ -56,7 +41,9 @@ exports.signup = async (payload) => {
 
   await workspaceService.createWorkspace({ createdBy: user._id });
 
-  await sendVerificationCode(user);
+  const otp = await otpService.createOtp({ key: `${user._id}:otp` });
+
+  await emailService.sendVerificationEmail({ email: user.email, name: user.name, otp, expiresIn: env.OTP.EXPIRY_MINUTES });
 
   const userData = userHelpers.transformUser(user);
 
@@ -113,9 +100,15 @@ exports.verifyEmail = async (payload) => {
 
   await otpService.verifyOtp(otpPayload);
 
-  const user = await userRepository.updateUserById(validatedPayload.id, { isEmailVerified: true, emailVerifiedAt: new Date() });
+  const user = await userService.updateUser({ id: validatedPayload.id, isEmailVerified: true });
 
-  return userHelpers.transformUser(user);
+  await emailService.sendWelcomeEmail(user);
+
+  if (user.role !== PLATFORM_ROLES.SUPER_ADMIN) {
+    user.workspaces = await userHelpers.getUserWorkspaces(user?._id);
+  }
+
+  return user;
 };
 
 exports.resendVerification = async (payload) => {
@@ -141,10 +134,6 @@ exports.login = async (payload) => {
   const user = await authValidation.throwErrorIfUserEmailDoesNotExist(validatedPayload.email);
   await authValidation.throwErrorIfPasswordIncorrect(validatedPayload.password, user?.password);
   authValidation.throwErrorIfUserIsInactive(user);
-
-  if (!user.isEmailVerified) {
-    await sendVerificationCode(user);
-  }
 
   const userData = userHelpers.transformUser(user);
 

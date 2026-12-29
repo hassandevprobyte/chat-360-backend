@@ -115,6 +115,11 @@ exports.updateUser = async (payload, attachmentPayload) => {
       updatePayload.isActive = validatedPayload.isActive;
     }
 
+    if (validatedPayload.isEmailVerified !== undefined && validatedPayload.isEmailVerified !== existingUser.isEmailVerified) {
+      updatePayload.isEmailVerified = validatedPayload.isEmailVerified;
+      updatePayload.emailVerifiedAt = new Date();
+    }
+
     const isAvatarReplaced = attachmentPayload?.avatar?.length || validatedPayload.removedAvatar?.length;
 
     await attachmentHelpers.buildAttachmentUpdate({

@@ -2,6 +2,7 @@ const lodash = require("lodash");
 
 // Services
 const membershipService = require("../membership/membership.service");
+const emailService = require("../../services/email/email.service");
 
 // Repositories
 const invitationRepository = require("./invitation.repository");
@@ -13,9 +14,6 @@ const invitationValidation = require("./invitation.validation");
 const userValidation = require("../user/user.validation");
 const workspaceValidation = require("../workspace/workspace.validation");
 const membershipValidation = require("../membership/membership.validation");
-
-// Services
-const emailService = require("../../services/email/email.service");
 
 // Environment Variables
 const env = require("../../config/env");
@@ -70,13 +68,12 @@ exports.createInvitation = async (payload) => {
 
   await emailService.sendWorkspaceInvitation({
     email: validatedPayload.email,
-    workspace,
-    inviter,
-    invitationUrl: `${env.APP_URL}/${workspace.slug}/invitations/accept?token=${token}`,
-    expiresIn: env.INVITATION.EXPIRES_IN,
+    workspaceName: workspace?.title,
+    inviterName: inviter?.name,
+    invitationUrl: `${env.APP_URL}/${workspace?.slug}/invitations/accept?token=${token}`,
+    expiresIn: `${env.INVITATION.EXPIRES_IN / 60 / 24} days`,
   });
 
-  // Read back so the token hash is never returned
   return invitationRepository.getInvitationById(invitation._id);
 };
 

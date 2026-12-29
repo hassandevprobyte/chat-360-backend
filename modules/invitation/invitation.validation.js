@@ -9,7 +9,7 @@ const { MESSAGE, STATUSES } = require("../../common/constants");
 exports.throwErrorIfInvitationDoesNotExistInContextOfWorkspace = async (invitationId, workspaceId) => {
   const invitation = await invitationRepository.getInvitationByIdAndWorkspaceId(invitationId, workspaceId);
 
-  if (!invitation || invitation.status !== STATUSES.INVITATION.PENDING || invitation.expiresAt < new Date()) {
+  if (!invitation) {
     throw Boom.notFound(MESSAGE.error.invitation.notFound);
   }
 
