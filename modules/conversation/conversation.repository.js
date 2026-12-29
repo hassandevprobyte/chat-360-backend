@@ -63,7 +63,7 @@ exports.createConversation = async (payload) => {
 };
 
 exports.updateConversationById = async (conversationId, payload) => {
-  return Conversation.findOneAndUpdate({ _id: conversationId, ...DEFAULT_FILTERS }, payload, { returnDocument: "after" });
+  return Conversation.findOneAndUpdate({ _id: conversationId, ...DEFAULT_FILTERS }, payload, { returnDocument: "after" }).populate(POPULATION_PIPELINE);
 };
 
 exports.deleteConversationById = async (conversationId) => {

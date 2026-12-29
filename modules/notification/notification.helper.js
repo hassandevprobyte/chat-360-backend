@@ -1,3 +1,6 @@
+// Utilities
+const objectId = require("../../common/utils/objectId");
+
 // Repositories
 const membershipRepository = require("../../modules/membership/membership.repository");
 const userRepository = require("../../modules/user/user.repository");
@@ -9,17 +12,17 @@ exports.resolveRecipients = async ({ workspace, users }) => {
     const query = { workspace };
 
     if (users?.length) {
-      query.user = { $in: users };
+      query.user = { $in: users.filter(objectId.isObjectId) };
     }
 
     const memberships = await membershipRepository.getAllMemberships(query);
 
-    userIds = memberships.map((membership) => String(membership.user?._id));
+    userIds = memberships.map((membership) => membership.user?._id);
   } else if (users?.length) {
-    userIds = users.map(String);
+    userIds = users;
   }
 
-  userIds = [...new Set(userIds.filter(Boolean))];
+  userIds = [...new Set(userIds.filter(objectId.isObjectId).map((id) => String(objectId.toObjectId(id))))];
 
   if (!userIds.length) {
     return [];

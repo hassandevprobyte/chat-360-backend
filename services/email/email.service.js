@@ -74,11 +74,28 @@ exports.sendWorkspaceInvitation = (data) => {
     template: "workspace-invitation",
     context: {
       appName: env.APP_NAME,
-      inviteeName: data.email.split("@")[0],
-      inviterName: lodash.startCase(data.inviterName),
-      workspaceName: lodash.startCase(data.workspaceName),
+      inviteeName: data.email.split("@")[0] || "dear",
+      inviterName: lodash.startCase(data.inviterName) || "Someone",
+      workspaceName: lodash.startCase(data.workspaceName) || "a workspace",
       invitationUrl: data.invitationUrl,
       expiresIn: data.expiresIn,
+    },
+  });
+};
+
+exports.sendNewConversationEmail = (data) => {
+  return queueEmail({
+    to: data.email,
+    subject: `[${env.APP_NAME}] New conversation`,
+    template: "new-conversation",
+    context: {
+      assigneeName: lodash.startCase(data.assigneeName),
+      workspaceName: lodash.startCase(data.workspaceName),
+      websiteName: lodash.startCase(data.websiteName) || "Your Website",
+      visitorName: lodash.startCase(data.visitorName) || "Anonymous",
+      visitorEmail: data.visitorEmail || null,
+      message: data.message || null,
+      conversationUrl: data.conversationUrl,
     },
   });
 };
@@ -92,22 +109,6 @@ exports.sendPasswordResetEmail = ({ user, token }) => {
       name: user.name,
       resetUrl: link("/reset-password", { token }),
       expiresIn: env.tokens.passwordResetExpiresIn,
-    },
-  });
-};
-
-exports.sendNewConversationEmail = ({ to, workspace, website, visitor, conversationId, preview }) => {
-  return queueEmail({
-    to,
-    subject: `New chat in ${workspace.name}`,
-    template: "new-conversation",
-    context: {
-      workspaceName: workspace.name,
-      websiteName: website?.name || "your website",
-      visitorName: visitor.name || "A visitor",
-      visitorEmail: visitor.email || null,
-      preview: preview || "No message preview available.",
-      conversationUrl: link(`/workspaces/${workspace._id}/conversations/${conversationId}`),
     },
   });
 };

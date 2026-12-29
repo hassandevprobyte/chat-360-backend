@@ -5,8 +5,8 @@
   const SCRIPT_ATTRIBUTE = "data-widget";
   const CONTAINER_ATTRIBUTE = "data-chat360-widget";
 
-  const API_URL = "https://chat360.crmutilitylive.com/api/v1";
-  const WIDGET_URL = "https://chat360-widget.crmutilitylive.com";
+  const API_URL = "https://rv10n5m4-8006.inc1.devtunnels.ms/api/v1";
+  const WIDGET_URL = "https://2w5fh366-4176.inc1.devtunnels.ms";
 
   const WIDGET_INITIALIZATION_ENDPOINT = "/public/widgets";
   const VISITOR_INITIALIZATION_ENDPOINT = "/public/widgets";

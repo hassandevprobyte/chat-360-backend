@@ -238,15 +238,9 @@ exports.updateConversation = async (payload) => {
 
   if (updatePayload.assignedTo !== undefined) {
     if (conversation.assignedTo) {
-      await conversationHelpers.notifyAssignedConversation({
-        conversation,
-        workspace: existingConversation?.workspace,
-      });
+      await conversationHelpers.notifyAssignedConversation({ conversation });
     } else {
-      await conversationHelpers.notifyUnassignedConversation({
-        conversation,
-        workspace: existingConversation?.workspace,
-      });
+      await conversationHelpers.notifyUnassignedConversation({ conversation });
     }
   }
 
