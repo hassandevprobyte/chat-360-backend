@@ -2,7 +2,6 @@ const lodash = require("lodash");
 
 // Services
 const conversationService = require("../conversation/conversation.service");
-const notificationService = require("../notification/notification.service");
 
 // Repositories
 const messageRepository = require("./message.repository");
@@ -20,15 +19,11 @@ const userValidation = require("../user/user.validation");
 // Helpers
 const attachmentHelpers = require("../attachment/attachment.helper");
 const messageHelpers = require("../message/message.helper");
-const publicHelpers = require("../public/public.helper");
-
-// Realtime
-const emitters = require("../../realtime/emitters");
 
 // Commons
-const { MODELS, TYPES, SOCKET_EVENTS } = require("../../common/constants");
 const removeUploadedFiles = require("../../common/utils/removeUploadedFiles");
 const validators = require("../../common/validators");
+const { MODELS, TYPES } = require("../../common/constants");
 
 exports.getAllMessages = async (filters) => {
   return messageRepository.getAllMessages(filters);
@@ -90,7 +85,7 @@ exports.createMessage = async (payload, attachmentPayload) => {
       conversationPayload.assignedBy = validatedPayload.sender;
     }
 
-    await conversationService.updateConversation(conversationPayload);
+    const updatedConversation = await conversationService.updateConversation(conversationPayload);
 
     const updatePayload = {};
     if (attachmentPayload?.attachments?.length) {
@@ -98,50 +93,20 @@ exports.createMessage = async (payload, attachmentPayload) => {
         update: updatePayload,
         field: "attachments",
         resource: MODELS.MESSAGE,
-        resourceId: message._id,
+        resourceId: message?._id,
         files: attachmentPayload?.attachments,
         uploadedBy: attachmentPayload?.uploadedBy,
       });
     }
 
-    if (Object.keys(updatePayload).length) {
-      await messageRepository.updateMessageById(message._id, updatePayload);
-    }
+    const updatedMessage = await messageRepository.updateMessageById(message?._id, updatePayload);
 
-    const updatedMessage = await messageRepository.getMessageById(message._id);
-
-    emitters.toWorkspace(workspace._id, SOCKET_EVENTS.MESSAGE_CREATED, {
-      conversationId: String(conversation._id),
+    await messageHelpers.notifyNewMessage({
+      workspace,
+      conversation: updatedConversation,
+      visitor: updatedConversation?.visitor,
       message: updatedMessage,
     });
-
-    emitters.toConversation(conversation._id, SOCKET_EVENTS.MESSAGE_CREATED, {
-      conversationId: String(conversation._id),
-      message: updatedMessage,
-    });
-
-    if (validatedPayload.type !== TYPES.MESSAGE.INTERNAL_NOTE) {
-      emitters.toVisitor(conversation.visitor?._id, SOCKET_EVENTS.MESSAGE_CREATED, {
-        conversationId: String(conversation._id),
-        message: publicHelpers.toVisitorMessage(updatedMessage),
-      });
-    }
-
-    // Only the agent on the chat needs a notification; visitors are not users
-    if (updatedMessage.senderType === TYPES.SENDER.VISITOR && conversation.assignedTo?._id) {
-      await notificationService.createNotification({
-        workspace: workspace?._id,
-        users: [String(conversation.assignedTo._id)],
-        type: TYPES.NOTIFICATION.NEW_MESSAGE,
-        title: `New message from ${conversation?.visitor?.title || conversation?.visitor?.anonymousId}`,
-        message: messageHelpers.buildPreview(updatedMessage),
-        metadata: {
-          conversationId: String(conversation._id),
-          workspaceId: String(workspace._id),
-          visitorId: String(conversation?.visitor?._id),
-        },
-      });
-    }
 
     return updatedMessage;
   } catch (error) {

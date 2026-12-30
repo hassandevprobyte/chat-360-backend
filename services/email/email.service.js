@@ -41,7 +41,7 @@ const link = (pathname, params = {}) => {
 
 // Public API
 
-exports.sendVerificationEmail = (data) => {
+exports.sendVerificationEmail = async (data) => {
   return queueEmail({
     to: data.email,
     subject: `[${env.APP_NAME}] Email verification`,
@@ -54,7 +54,7 @@ exports.sendVerificationEmail = (data) => {
   });
 };
 
-exports.sendWelcomeEmail = (data) => {
+exports.sendWelcomeEmail = async (data) => {
   return queueEmail({
     to: data.email,
     subject: `Welcome to ${env.APP_NAME}`,
@@ -67,7 +67,7 @@ exports.sendWelcomeEmail = (data) => {
   });
 };
 
-exports.sendWorkspaceInvitation = (data) => {
+exports.sendWorkspaceInvitation = async (data) => {
   return queueEmail({
     to: data.email,
     subject: `[${env.APP_NAME}] Invitation to join ${lodash.startCase(data.workspaceName)}`,
@@ -83,7 +83,7 @@ exports.sendWorkspaceInvitation = (data) => {
   });
 };
 
-exports.sendNewConversationEmail = (data) => {
+exports.sendNewConversationEmail = async (data) => {
   return queueEmail({
     to: data.email,
     subject: `[${env.APP_NAME}] New conversation`,
@@ -100,7 +100,25 @@ exports.sendNewConversationEmail = (data) => {
   });
 };
 
-exports.sendPasswordResetEmail = ({ user, token }) => {
+exports.sendNewMessageEmail = async (data) => {
+  return queueEmail({
+    to: data.email,
+    subject: `[${env.APP_NAME}] New message`,
+    template: "new-message",
+    context: {
+      appName: env.APP_NAME,
+      assigneeName: lodash.startCase(data.assigneeName),
+      workspaceName: lodash.startCase(data.workspaceName),
+      websiteName: lodash.startCase(data.websiteName) || "Your Website",
+      visitorName: lodash.startCase(data.visitorName) || "Anonymous",
+      visitorEmail: data.visitorEmail || null,
+      message: data.message || null,
+      conversationUrl: data.conversationUrl,
+    },
+  });
+};
+
+exports.sendPasswordResetEmail = async ({ user, token }) => {
   return queueEmail({
     to: user.email,
     subject: `Reset your ${env.app.name} password`,
@@ -113,7 +131,7 @@ exports.sendPasswordResetEmail = ({ user, token }) => {
   });
 };
 
-exports.sendConversationNotification = ({ to, workspace, visitor, conversationId, preview }) => {
+exports.sendConversationNotification = async ({ to, workspace, visitor, conversationId, preview }) => {
   return queueEmail({
     to,
     subject: `New message from ${visitor.name || "a visitor"}`,
@@ -127,7 +145,7 @@ exports.sendConversationNotification = ({ to, workspace, visitor, conversationId
   });
 };
 
-exports.sendGenericNotification = ({ to, title, message, actionUrl, actionLabel = "Open dashboard" }) => {
+exports.sendGenericNotification = async ({ to, title, message, actionUrl, actionLabel = "Open dashboard" }) => {
   return queueEmail({
     to,
     subject: title,

@@ -7,6 +7,7 @@ const publicController = require("./public.controller");
 // Middlewares
 const uploadMiddleware = require("../../middleware/uploadMiddleware");
 const visitorAuth = require("../../middleware/visitorAuth");
+const authorizePublicUpload = require("../../middleware/authorizePublicUpload");
 const { publicLimiter, uploadLimiter, visitorMessageLimiter } = require("../../middleware/rateLimiter");
 
 // Environment Variables
@@ -22,8 +23,9 @@ const upload = uploadMiddleware({
   allowedMimeTypes: [...MIME_TYPES.IMAGES, ...MIME_TYPES.DOCUMENTS],
 });
 
-// Only runs for messages that carry a file, so plain messages keep their own limit
-const uploadAttachment = [publicController.authorizeUpload, uploadLimiter, upload].map((middleware) => (req, res, next) => (req.is("multipart/form-data") ? middleware(req, res, next) : next()));
+const uploadAttachment = [authorizePublicUpload, uploadLimiter, upload].map(
+  (middleware) => (req, res, next) => (req.is("multipart/form-data") ? middleware(req, res, next) : next()),
+);
 
 router.use(publicLimiter);
 

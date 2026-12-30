@@ -38,6 +38,7 @@ const conversationHelpers = require("../conversation/conversation.helper");
 // Commons
 const sanitize = require("../../common/utils/sanitize");
 const authHelpers = require("../../common/helpers/authHelper");
+const removeUploadedFiles = require("../../common/utils/removeUploadedFiles");
 const { TYPES, SOCKET_EVENTS, STATUSES } = require("../../common/constants");
 
 // Widget
@@ -236,7 +237,14 @@ exports.startConversation = async (payload) => {
     const details = publicHelpers.parseVisitorDetails(widget?.settings?.preChatForm?.fields, validatedPayload.content);
 
     if (Object.keys(details).length) {
-      await exports.identifyVisitor({ workspace: String(workspace._id), website: String(website._id), widget: String(widget._id), visitor: String(visitor._id), metadata: visitor.metadata, ...details });
+      await exports.identifyVisitor({
+        workspace: String(workspace._id),
+        website: String(website._id),
+        widget: String(widget._id),
+        visitor: String(visitor._id),
+        metadata: visitor.metadata,
+        ...details,
+      });
     }
   }
 
@@ -346,54 +354,59 @@ exports.getMessages = async (payload) => {
 };
 
 exports.sendMessage = async (payload, attachmentPayload) => {
-  const validatedPayload = joi.validate(payload, joiSchema.sendMessage);
+  try {
+    const validatedPayload = joi.validate(payload, joiSchema.sendMessage);
 
-  if (!validatedPayload.content && !attachmentPayload?.attachments?.length) {
-    throw Boom.badRequest("Message is required");
+    if (!validatedPayload.content && !attachmentPayload?.attachments?.length) {
+      throw Boom.badRequest("Message is required");
+    }
+
+    const [workspace, website, widget, visitor, conversation] = await Promise.all([
+      workspaceValidation.throwErrorIfWorkspaceDoesNotExist(validatedPayload.workspace),
+      websiteValidation.throwErrorIfWebsiteDoesNotExistInContextOfWorkspace(validatedPayload.website, validatedPayload.workspace),
+      widgetValidation.throwErrorIfWidgetDoesNotExistInContextOfWorkspaceAndWebsite(validatedPayload.widget, validatedPayload.workspace, validatedPayload.website),
+      visitorValidation.throwErrorIfVisitorDoesNotExistInContext(validatedPayload.visitor, validatedPayload.workspace, validatedPayload.website, validatedPayload.widget),
+      conversationValidation.throwErrorIfConversationDoesNotExistInContext(
+        validatedPayload.id,
+        validatedPayload.workspace,
+        validatedPayload.website,
+        validatedPayload.widget,
+        validatedPayload.visitor,
+      ),
+    ]);
+
+    const now = new Date();
+
+    const messagePayload = {
+      workspace: workspace?._id,
+      conversation: conversation?._id,
+      senderType: TYPES.SENDER.VISITOR,
+      visitor: visitor?._id,
+      type: TYPES.MESSAGE.TEXT,
+      content: sanitize.cleanText(validatedPayload.content, { maxLength: 10000 }),
+      deliveredAt: now,
+    };
+
+    const message = await messageService.createMessage(messagePayload, attachmentPayload);
+
+    await conversationService.updateConversation({
+      id: conversation?._id,
+      workspace: workspace?._id,
+      lastMessage: message?._id,
+      lastMessageAt: now,
+      messageCount: conversation?.messageCount + 1,
+      agentUnreadCount: conversation?.agentUnreadCount + 1,
+    });
+
+    return {
+      success: true,
+      message: `[${env.APP_NAME}] Conversation message sent successfully`,
+      data: publicHelpers.toVisitorMessage(message),
+    };
+  } catch (error) {
+    await removeUploadedFiles({ files: attachmentPayload });
+    throw error;
   }
-
-  const [workspace, website, widget, visitor, conversation] = await Promise.all([
-    workspaceValidation.throwErrorIfWorkspaceDoesNotExist(validatedPayload.workspace),
-    websiteValidation.throwErrorIfWebsiteDoesNotExistInContextOfWorkspace(validatedPayload.website, validatedPayload.workspace),
-    widgetValidation.throwErrorIfWidgetDoesNotExistInContextOfWorkspaceAndWebsite(validatedPayload.widget, validatedPayload.workspace, validatedPayload.website),
-    visitorValidation.throwErrorIfVisitorDoesNotExistInContext(validatedPayload.visitor, validatedPayload.workspace, validatedPayload.website, validatedPayload.widget),
-    conversationValidation.throwErrorIfConversationDoesNotExistInContext(
-      validatedPayload.id,
-      validatedPayload.workspace,
-      validatedPayload.website,
-      validatedPayload.widget,
-      validatedPayload.visitor,
-    ),
-  ]);
-
-  const now = new Date();
-
-  const messagePayload = {
-    workspace: workspace?._id,
-    conversation: conversation?._id,
-    senderType: TYPES.SENDER.VISITOR,
-    visitor: visitor?._id,
-    type: TYPES.MESSAGE.TEXT,
-    content: sanitize.cleanText(validatedPayload.content, { maxLength: 10000 }),
-    deliveredAt: now,
-  };
-
-  const message = await messageService.createMessage(messagePayload, attachmentPayload);
-
-  await conversationService.updateConversation({
-    id: conversation?._id,
-    workspace: workspace?._id,
-    lastMessage: message?._id,
-    lastMessageAt: now,
-    messageCount: conversation?.messageCount + 1,
-    agentUnreadCount: conversation?.agentUnreadCount + 1,
-  });
-
-  return {
-    success: true,
-    message: `[${env.APP_NAME}] Conversation message sent successfully`,
-    data: publicHelpers.toVisitorMessage(message),
-  };
 };
 
 exports.readConversation = async (payload) => {

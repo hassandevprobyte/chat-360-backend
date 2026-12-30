@@ -1,7 +1,24 @@
+const lodash = require("lodash");
 const Boom = require("@hapi/boom");
+
+// Services
+const emailService = require("../../services/email/email.service");
+
+// Jobs
+const notificationHandlers = require("../../jobs/handlers/notification.handler");
+
+// Realtime
+const emitters = require("../../realtime/emitters");
+const presence = require("../../realtime/presence");
 
 // Environemnt Variables
 const env = require("../../config/env");
+
+// Helpers
+const publicHelpers = require("../public/public.helper");
+
+// Commons
+const { SOCKET_EVENTS, STATUSES, TYPES } = require("../../common/constants");
 
 exports.buildPreview = (message) => {
   if (message.isDeleted) {
@@ -67,4 +84,53 @@ exports.transformMessage = (message) => {
     isDeleted: message?.isDeleted || null,
     metadata: message?.metadata || null,
   };
+};
+
+exports.notifyNewMessage = async ({ workspace, conversation, visitor, message }) => {
+  emitters.toWorkspace(workspace?._id, SOCKET_EVENTS.MESSAGE_CREATED, {
+    conversationId: String(conversation?._id),
+    message,
+  });
+
+  emitters.toConversation(conversation?._id, SOCKET_EVENTS.MESSAGE_CREATED, {
+    conversationId: String(conversation?._id),
+    message,
+  });
+
+  if (message?.type !== TYPES.MESSAGE.INTERNAL_NOTE) {
+    emitters.toVisitor(visitor?._id, SOCKET_EVENTS.MESSAGE_CREATED, {
+      conversationId: String(conversation?._id),
+      message: publicHelpers.toVisitorMessage(message),
+    });
+  }
+
+  if (message?.senderType === TYPES.SENDER.VISITOR && conversation?.assignedTo?._id) {
+    await notificationHandlers.publish({
+      workspace: workspace?._id,
+      users: [conversation.assignedTo._id],
+      type: TYPES.NOTIFICATION.NEW_MESSAGE,
+      title: `New message from ${lodash.startCase(visitor?.title) || visitor?.anonymousId}`,
+      message: exports.buildPreview(message),
+      metadata: {
+        conversationId: conversation._id,
+        workspaceId: workspace._id,
+        visitorId: visitor?._id,
+      },
+    });
+
+    const { status } = await presence.getStatus(workspace?._id, conversation?.assignedTo?._id);
+
+    if (status !== STATUSES.PRESENCE.ONLINE) {
+      await emailService.sendNewMessageEmail({
+        email: conversation?.assignedTo?.email,
+        assigneeName: conversation?.assignedTo?.name,
+        workspaceName: workspace?.title,
+        websiteName: conversation?.website?.title,
+        visitorName: conversation?.visitor?.title,
+        visitorEmail: conversation?.visitor?.email,
+        message: exports.buildPreview(message),
+        conversationUrl: `${env.APP_URL}/${workspace?.slug}/conversations/${conversation?._id}`,
+      });
+    }
+  }
 };

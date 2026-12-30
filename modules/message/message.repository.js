@@ -47,7 +47,10 @@ exports.createMessage = async (payload) => {
 };
 
 exports.updateMessageById = async (messageId, payload) => {
-  return Message.findOneAndUpdate({ _id: messageId, ...DEFAULT_FILTERS }, payload, { returnDocument: "after" });
+  return Message.findOneAndUpdate({ _id: messageId, ...DEFAULT_FILTERS }, payload, {
+    returnDocument: "after",
+    runValidators: true,
+  }).populate(POPULATION_PIPELINE);
 };
 
 exports.bulkUpdateMessages = async (filters, payload) => {
