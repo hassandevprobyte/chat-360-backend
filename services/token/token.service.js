@@ -12,6 +12,7 @@ const hashing = require("../../common/utils/hashing");
 
 exports.createToken = async (payload) => {
   const validatedPayload = joi.validate(payload, joiSchema.createToken);
+
   const key = `${validatedPayload.type}:${validatedPayload.key}`;
 
   await tokenValidation.throwErrorIfTokenIsNotCoolDown(key, validatedPayload.expiresIn);
@@ -21,19 +22,25 @@ exports.createToken = async (payload) => {
     bytes: validatedPayload.bytes,
   });
 
-  const tokenPayload = {
+  const tokenHash = hashing.hash(token);
+
+  await redis.setKey({
     key,
     value: {
-      hash: hashing.hash(token),
+      hash: tokenHash,
       attempts: 0,
       maxAttempts: validatedPayload.maxAttempts,
       resendCount: 0,
       maxResendCount: validatedPayload.maxResendCount,
     },
     expiresIn: validatedPayload.expiresIn,
-  };
+  });
 
-  await redis.setKey(tokenPayload);
+  await redis.setKey({
+    key: `${validatedPayload.type}:lookup:${tokenHash}`,
+    value: key,
+    expiresIn: validatedPayload.expiresIn,
+  });
 
   return token;
 };
@@ -73,18 +80,28 @@ exports.resendToken = async (payload) => {
 
 exports.verifyToken = async (payload) => {
   const validatedPayload = joi.validate(payload, joiSchema.verifyToken);
-  const key = `${validatedPayload.type}:${validatedPayload.key}`;
+
+  const tokenHash = hashing.hash(validatedPayload.token);
+
+  const lookupKey = `${validatedPayload.type}:lookup:${tokenHash}`;
+
+  const key = await redis.getKey({ key: lookupKey });
+
+  if (!key) {
+    tokenValidation.throwErrorIfTokenisInvalid(false);
+  }
 
   const existingToken = await tokenValidation.throwErrorIfTokenDoesNotExist(key);
 
-  tokenValidation.throwErrorIfTokenMaxAttamptsReached(existingToken);
-
   const ttl = await tokenValidation.throwErrorIfTokenIsExpired(key);
+
+  tokenValidation.throwErrorIfTokenMaxAttamptsReached(existingToken);
 
   const isValid = hashing.compare(validatedPayload.token, existingToken.hash);
 
   if (isValid) {
-    await redis.deleteKey({ key });
+    await Promise.all([redis.deleteKey({ key }), redis.deleteKey({ key: lookupKey })]);
+
     return true;
   }
 

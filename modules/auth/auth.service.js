@@ -259,9 +259,7 @@ exports.forgotPassword = async (payload) => {
 exports.resetPassword = async (payload) => {
   const validatedPayload = joi.validate(payload, joiSchema.resetPassword);
 
-  authValidation.throwErrorIfPasswordsAreNotSame(validatedPayload.newPassword, validatedPayload.confirmPassword);
-
-  await tokenService.verifyToken({
+  const userId = await tokenService.verifyToken({
     type: TYPES.TOKEN.PASSWORD_RESET,
     token: validatedPayload.token,
   });
@@ -270,7 +268,7 @@ exports.resetPassword = async (payload) => {
   const hashedPassword = await bcrypt.hash(validatedPayload.newPassword, salt);
 
   await userService.updateUser({
-    id: 123,
+    id: userId,
     password: hashedPassword,
   });
 

@@ -37,6 +37,8 @@ exports.forgotPassword = Joi.object({
 
 exports.resetPassword = Joi.object({
   token: Joi.string().trim().required(),
-  newPassword: Joi.string().trim().required(),
-  confirmPassword: Joi.string().trim().required(),
+  newPassword: Joi.string().min(8).max(72).required(),
+  confirmPassword: Joi.string().valid(Joi.ref("newPassword")).required().messages({
+    "any.only": "Passwords do not match",
+  }),
 }).unknown(false);

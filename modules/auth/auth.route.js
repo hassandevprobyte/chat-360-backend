@@ -13,10 +13,11 @@ router.post("/login", authIpLimiter, authAccountLimiter, authEmailLimiter, authC
 router.get("/refresh", authRefreshLimiter, authController.refresh);
 router.post("/logout", authController.logout);
 
+router.post("/forgot-password", authIpLimiter, authController.forgotPassword);
+router.patch("/reset-password", authIpLimiter, authController.resetPassword);
+
 router.post("/verify-email", protect, authIpLimiter, authController.verifyEmail);
 router.post("/resend-verification", protect, authIpLimiter, authController.resendVerification);
 router.patch("/change-password", protect, authIpLimiter, authController.changePassword);
-
-router.post("/forgot-password", authIpLimiter, authController.forgotPassword);
 
 module.exports = router;
