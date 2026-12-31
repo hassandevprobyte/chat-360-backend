@@ -8,7 +8,7 @@ const publicController = require("./public.controller");
 const uploadMiddleware = require("../../middleware/uploadMiddleware");
 const visitorAuth = require("../../middleware/visitorAuth");
 const authorizePublicUpload = require("../../middleware/authorizePublicUpload");
-const { publicLimiter, uploadLimiter, visitorMessageLimiter } = require("../../middleware/rateLimiter");
+const { publicIpLimiter, publicVisitorLimiter, uploadIpLimiter, uploadVisitorLimiter, visitorMessageIpLimiter, visitorMessageLimiter } = require("../../middleware/rateLimiter");
 
 // Environment Variables
 const env = require("../../config/env");
@@ -23,11 +23,11 @@ const upload = uploadMiddleware({
   allowedMimeTypes: [...MIME_TYPES.IMAGES, ...MIME_TYPES.DOCUMENTS],
 });
 
-const uploadAttachment = [authorizePublicUpload, uploadLimiter, upload].map(
+const uploadAttachment = [authorizePublicUpload, uploadIpLimiter, uploadVisitorLimiter, upload].map(
   (middleware) => (req, res, next) => (req.is("multipart/form-data") ? middleware(req, res, next) : next()),
 );
 
-router.use(publicLimiter);
+router.use(publicIpLimiter, publicVisitorLimiter);
 
 router.route("/widgets/:publicKey").get(publicController.getWidgetConfig).post(publicController.createVisitor);
 
@@ -40,7 +40,7 @@ router.route("/visitors/offline").patch(publicController.offlineVisitor);
 router.route("/conversations/").post(publicController.startConversation);
 router.route("/conversations/:id").get(publicController.getConversation);
 router.route("/conversations/:id/messages").get(publicController.getMessages);
-router.route("/conversations/:id/send").post(visitorMessageLimiter, uploadAttachment, publicController.sendMessage);
+router.route("/conversations/:id/send").post(visitorMessageIpLimiter, visitorMessageLimiter, uploadAttachment, publicController.sendMessage);
 router.route("/conversations/:id/read").patch(publicController.readConversation);
 router.route("/conversations/:id/close").patch(publicController.closeConversation);
 

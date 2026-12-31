@@ -67,6 +67,7 @@ const envSchema = Joi.object({
 
   WIDGET_CONFIG_CACHE_TTL: Joi.number().integer().default(300),
   PRESENCE_TTL: Joi.number().integer().default(90),
+  PASSWORD_RESET_TTL: Joi.number().integer().default(900),
 
   WORKER_CONCURRENCY: Joi.number().default(1),
 
@@ -165,6 +166,7 @@ const env = {
   TTL: {
     WIDGET_CONFIG_CACHE: envVars.WIDGET_CONFIG_CACHE_TTL,
     PRESENCE: envVars.PRESENCE_TTL,
+    PASSWORD_RESET: envVars.PASSWORD_RESET_TTL,
   },
   WORKER: {
     CONCURRENCY: envVars.WORKER_CONCURRENCY,

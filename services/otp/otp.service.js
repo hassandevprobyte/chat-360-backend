@@ -15,7 +15,7 @@ const otpHelpers = require("./otp.helper");
 exports.createOtp = async (payload) => {
   const validatedPayload = joi.validate(payload, joiSchema.createOtp);
 
-  // await otpValidation.throwErrorIfOTPExists(validatedPayload.key);
+  await otpValidation.throwErrorIfOTPExists(validatedPayload.key);
 
   const otp = otpHelpers.generateOtp(env.OTP.LENGTH);
   const hash = otpHelpers.hashOtp(otp);

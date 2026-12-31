@@ -3,7 +3,7 @@ const express = require("express");
 const router = express.Router();
 
 // Middlewares
-const { authLimiter, apiLimiter } = require("../middleware/rateLimiter");
+const { apiIpLimiter, apiUserLimiter } = require("../middleware/rateLimiter");
 const checkPermissions = require("../middleware/checkPermissions");
 const protect = require("../middleware/authMiddleware");
 const queryFilters = require("../middleware/queryFilters");
@@ -64,12 +64,12 @@ const registerRoutes = (routes, { permissions = false } = {}) => {
   return childRouter;
 };
 
-router.use("/auth", authLimiter, require("./auth/auth.route"));
+router.use("/auth", require("./auth/auth.route"));
 
 // Before the workspace check: the person accepting is not a member yet. The token and their email are checked instead.
-router.patch("/:slug/invitations", protect, apiLimiter, require("./invitation/invitation.controller").acceptInvitation);
+router.patch("/:slug/invitations", protect, apiIpLimiter, apiUserLimiter, require("./invitation/invitation.controller").acceptInvitation);
 
-router.use("/", protect, apiLimiter, requirePlatformAccess, registerRoutes(platformRoutes, { permissions: true }));
-router.use("/:slug", protect, apiLimiter, requireWorkspaceContext, requireWorkspaceAccess, registerRoutes(workspaceRoutes, { permissions: true }));
+router.use("/", protect, apiIpLimiter, apiUserLimiter, requirePlatformAccess, registerRoutes(platformRoutes, { permissions: true }));
+router.use("/:slug", protect, apiIpLimiter, apiUserLimiter, requireWorkspaceContext, requireWorkspaceAccess, registerRoutes(workspaceRoutes, { permissions: true }));
 
 module.exports = router;

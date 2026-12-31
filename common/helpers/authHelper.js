@@ -25,7 +25,7 @@ exports.signToken = ({ payload, secret, expiresIn, issuer = env.APP_NAME, audien
       issuer,
       audience,
       subject,
-      jwtid: generators.generateRandomToken({ bytes: 32 }),
+      jwtid: generators.generateRandomToken({ prefix: "jwt", bytes: 32 }),
     },
   );
 };

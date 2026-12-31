@@ -213,6 +213,8 @@ exports.MESSAGE = Object.freeze({
       forbidden: "Forbidden",
       accessDenied: "Access denied",
       invalidCredentials: "Invalid credentials",
+      samePassword: "New password must be different from old password",
+      notSamePassword: "Paswords does not match",
       incorrectPassword: "Incorrect password",
       incorrectOldPassword: "Incorrect old password",
       emailVerified: "Email already verified",
@@ -287,6 +289,15 @@ exports.MESSAGE = Object.freeze({
     tag: {
       notFound: "Tag not found",
       alreadyExists: "Tag already exists",
+    },
+    token: {
+      alreadyExists: "Token already exists",
+      notFound: "Token not found",
+      maxAttemptsReached: "Maximum attempts reached",
+      expired: "Token expired",
+      invalid: "Token is invalid",
+      notCoolDown: (duration) => `Please wait ${duration} seconds`,
+      maxResendReached: "Maximum resend count reached",
     },
     user: {
       notFound: "User not found",
@@ -786,11 +797,22 @@ exports.TYPES = Object.freeze({
   },
   JWT_TOKEN: {
     ACCESS: "access",
+    REFRESH: "refresh",
     VISITOR: "visitor",
   },
   JWT_AUDIENCE: {
     DASHBOARD: "dashboard",
     WIDGET: "widget",
+  },
+  SESSION: {
+    EMAIL_VERIFICATION: "email_verification",
+    PASSWORD_RESET: "password_reset",
+    USER_AUTH: "user_auth",
+    VISITOR_AUTH: "visitor_auth",
+  },
+  TOKEN: {
+    EMAIL_VERIFICATION: "email_verification",
+    PASSWORD_RESET: "password_reset",
   },
 });
 
@@ -1022,5 +1044,30 @@ exports.FORM = Object.freeze({
     PHONE: "phone",
     COMPANY: "company",
     MESSAGE: "message",
+  },
+});
+
+exports.RATE_LIMITER = Object.freeze({
+  PREFIX: {
+    API_IP: "api:ip",
+    API_USER: "api:user",
+
+    AUTH_IP: "auth:ip",
+    AUTH_ACCOUNT: "auth:account",
+    AUTH_EMAIL: "auth:email",
+    AUTH_REFRESH: "auth:refresh",
+
+    PUBLIC_IP: "public:ip",
+    PUBLIC_VISITOR: "public:visitor",
+
+    VISITOR_MESSAGE_IP: "visitor:message-ip",
+    VISITOR_MESSAGE: "visitor:message",
+
+    UPLOAD_IP: "upload:ip",
+    UPLOAD_USER: "upload:user",
+    UPLOAD_VISITOR: "upload:visitor",
+  },
+  SKIP_PATH: {
+    AUTH: ["/refresh", "/logout"],
   },
 });

@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
 
 // Commons
-const { MODELS } = require("../../common/constants");
+const { MODELS, TYPES } = require("../../common/constants");
 
 const deviceSchema = {
   browser: {
@@ -49,6 +49,11 @@ const schema = new mongoose.Schema(
       type: String,
       select: false,
       required: [true, "token hash is required"],
+    },
+    type: {
+      type: String,
+      enum: Object.values(TYPES.SESSION),
+      required: [true, "type is required"],
     },
     expiresAt: {
       type: Date,

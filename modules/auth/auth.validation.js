@@ -34,6 +34,24 @@ exports.throwErrorIfPasswordIncorrect = async (plainPassword, encryptedPassword)
   return true;
 };
 
+exports.throwErrorIfPasswordsAreSame = async (newPassword, currentPassword) => {
+  const match = await bcrypt.compare(newPassword, currentPassword);
+
+  if (match) {
+    throw Boom.badRequest(MESSAGE.error.auth.samePassword);
+  }
+
+  return true;
+};
+
+exports.throwErrorIfPasswordsAreNotSame = async (newPassword, confirmPassword) => {
+  if (newPassword !== confirmPassword) {
+    throw Boom.badRequest(MESSAGE.error.auth.notSamePassword);
+  }
+
+  return true;
+};
+
 exports.throwErrorIfUserEmailIsVerified = async (userId) => {
   const user = await userRepository.getUserById(userId);
 

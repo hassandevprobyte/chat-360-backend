@@ -6,7 +6,7 @@ const workspaceController = require("./workspace.controller");
 
 // Middlewares
 const uploadMiddleware = require("../../middleware/uploadMiddleware");
-const { uploadLimiter } = require("../../middleware/rateLimiter");
+const { uploadIpLimiter, uploadUserLimiter } = require("../../middleware/rateLimiter");
 
 // Environment Variables
 const env = require("../../config/env");
@@ -17,8 +17,8 @@ const upload = uploadMiddleware({
   field: [{ name: "avatar", maxCount: 1 }],
 });
 
-router.route("/").get(workspaceController.getWorkspacesWithPagination).post(uploadLimiter, upload, workspaceController.createWorkspace);
+router.route("/").get(workspaceController.getWorkspacesWithPagination).post(uploadIpLimiter, uploadUserLimiter, upload, workspaceController.createWorkspace);
 router.route("/all").get(workspaceController.getAllWorkspaces);
-router.route("/:id").patch(uploadLimiter, upload, workspaceController.updateWorkspace).delete(workspaceController.deleteWorkspace);
+router.route("/:id").patch(uploadIpLimiter, uploadUserLimiter, upload, workspaceController.updateWorkspace).delete(workspaceController.deleteWorkspace);
 
 module.exports = router;

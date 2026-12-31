@@ -118,15 +118,15 @@ exports.sendNewMessageEmail = async (data) => {
   });
 };
 
-exports.sendPasswordResetEmail = async ({ user, token }) => {
+exports.sendPasswordResetEmail = async (data) => {
   return queueEmail({
-    to: user.email,
-    subject: `Reset your ${env.app.name} password`,
-    template: "reset-password",
+    to: data.email,
+    subject: `[${env.APP_NAME}] Reset password`,
+    template: "password-reset",
     context: {
-      name: user.name,
-      resetUrl: link("/reset-password", { token }),
-      expiresIn: env.tokens.passwordResetExpiresIn,
+      name: data.name,
+      resetUrl: link("/reset-password", { token: data.token }),
+      expiresIn: `${env.TTL.PASSWORD_RESET / 60} minutes`,
     },
   });
 };

@@ -3,9 +3,6 @@ const asyncHandler = require("express-async-handler");
 // Services
 const sessionService = require("./session.service");
 
-// Scopes
-const sessionScope = require("./session.scope");
-
 // @desc    Get all sessions
 // @route   GET /api/v1/sessions/all
 // @access  Private

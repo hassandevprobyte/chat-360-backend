@@ -105,6 +105,7 @@ exports.createMessage = async (payload, attachmentPayload) => {
       workspace,
       conversation: updatedConversation,
       visitor: updatedConversation?.visitor,
+      assignee: updatedConversation?.assignedTo,
       message: updatedMessage,
     });
 

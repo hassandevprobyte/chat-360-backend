@@ -86,7 +86,7 @@ exports.transformMessage = (message) => {
   };
 };
 
-exports.notifyNewMessage = async ({ workspace, conversation, visitor, message }) => {
+exports.notifyNewMessage = async ({ workspace, conversation, visitor, assignee, message }) => {
   emitters.toWorkspace(workspace?._id, SOCKET_EVENTS.MESSAGE_CREATED, {
     conversationId: String(conversation?._id),
     message,
@@ -104,10 +104,10 @@ exports.notifyNewMessage = async ({ workspace, conversation, visitor, message })
     });
   }
 
-  if (message?.senderType === TYPES.SENDER.VISITOR && conversation?.assignedTo?._id) {
+  if (message?.senderType === TYPES.SENDER.VISITOR && assignee?._id) {
     await notificationHandlers.publish({
       workspace: workspace?._id,
-      users: [conversation.assignedTo._id],
+      users: [assignee?._id],
       type: TYPES.NOTIFICATION.NEW_MESSAGE,
       title: `New message from ${lodash.startCase(visitor?.title) || visitor?.anonymousId}`,
       message: exports.buildPreview(message),
@@ -118,16 +118,16 @@ exports.notifyNewMessage = async ({ workspace, conversation, visitor, message })
       },
     });
 
-    const { status } = await presence.getStatus(workspace?._id, conversation?.assignedTo?._id);
+    const { status } = await presence.getStatus(workspace?._id, assignee?._id);
 
     if (status !== STATUSES.PRESENCE.ONLINE) {
       await emailService.sendNewMessageEmail({
-        email: conversation?.assignedTo?.email,
-        assigneeName: conversation?.assignedTo?.name,
+        email: assignee?.email,
+        assigneeName: assignee?.name,
         workspaceName: workspace?.title,
         websiteName: conversation?.website?.title,
-        visitorName: conversation?.visitor?.title,
-        visitorEmail: conversation?.visitor?.email,
+        visitorName: visitor?.title,
+        visitorEmail: visitor?.email,
         message: exports.buildPreview(message),
         conversationUrl: `${env.APP_URL}/${workspace?.slug}/conversations/${conversation?._id}`,
       });

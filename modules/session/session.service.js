@@ -1,5 +1,4 @@
 const lodash = require("lodash");
-const crypto = require("crypto");
 
 // Repositories
 const sessionRepository = require("./session.repository");
@@ -53,6 +52,7 @@ exports.updateSession = async (payload) => {
   const validatedPayload = joi.validate(payload, joiSchema.updateSession);
 
   const existingSession = await sessionValidation.throwErrorIfSessionDoesNotExist(validatedPayload.id);
+  const updatePayload = {};
 
   if (validatedPayload.tokenHash && validatedPayload.tokenHash !== existingSession?.tokenHash) {
     updatePayload.tokenHash = validatedPayload.tokenHash;

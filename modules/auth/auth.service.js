@@ -6,6 +6,7 @@ const otpService = require("../../services/otp/otp.service");
 const workspaceService = require("../workspace/workspace.service");
 const invitationService = require("../invitation/invitation.service");
 const emailService = require("../../services/email/email.service");
+const tokenService = require("../../services/token/token.service");
 
 // Repositories
 const userRepository = require("../user/user.repository");
@@ -23,11 +24,15 @@ const env = require("../../config/env");
 const userHelpers = require("../user/user.helper");
 
 // Commons
-const { PLATFORM_ROLES, TYPES } = require("../../common/constants");
+const { PLATFORM_ROLES, STATUSES, TYPES } = require("../../common/constants");
 const authHelpers = require("../../common/helpers/authHelper");
 
 exports.signup = async (payload) => {
   const validatedPayload = joi.validate(payload, joiSchema.signup);
+
+  if (env.REDIS.DISABLED) {
+    return true;
+  }
 
   await userValidation.throwErrorIfUserEmailExists(validatedPayload.email);
 
@@ -78,7 +83,7 @@ exports.signup = async (payload) => {
     expiresIn: env.JWT.REFRESH_TOKEN_EXPIRES_IN,
     audience: TYPES.JWT_AUDIENCE.DASHBOARD,
     subject: String(userData?.id),
-    type: TYPES.JWT_TOKEN.ACCESS,
+    type: TYPES.JWT_TOKEN.REFRESH,
   });
 
   return { user: userData, accessToken, refreshToken };
@@ -114,6 +119,10 @@ exports.verifyEmail = async (payload) => {
 exports.resendVerification = async (payload) => {
   const validatedPayload = joi.validate(payload, joiSchema.resendVerification);
 
+  if (env.REDIS.DISABLED) {
+    return true;
+  }
+
   const user = await userValidation.throwErrorIfUserDoesNotExist(validatedPayload.id);
 
   await authValidation.throwErrorIfUserEmailIsVerified(validatedPayload.id);
@@ -130,6 +139,10 @@ exports.resendVerification = async (payload) => {
 
 exports.login = async (payload) => {
   const validatedPayload = joi.validate(payload, joiSchema.login);
+
+  if (env.REDIS.DISABLED) {
+    return true;
+  }
 
   const user = await authValidation.throwErrorIfUserEmailDoesNotExist(validatedPayload.email);
   await authValidation.throwErrorIfPasswordIncorrect(validatedPayload.password, user?.password);
@@ -168,7 +181,7 @@ exports.login = async (payload) => {
     expiresIn: env.JWT.REFRESH_TOKEN_EXPIRES_IN,
     audience: TYPES.JWT_AUDIENCE.DASHBOARD,
     subject: String(userData?.id),
-    type: TYPES.JWT_TOKEN.ACCESS,
+    type: TYPES.JWT_TOKEN.REFRESH,
   });
 
   return { user: userData, accessToken, refreshToken };
@@ -181,7 +194,7 @@ exports.refresh = async (refreshToken) => {
     token,
     secret: env.JWT.REFRESH_TOKEN_SECRET,
     audience: TYPES.JWT_AUDIENCE.DASHBOARD,
-    type: TYPES.JWT_TOKEN.ACCESS,
+    type: TYPES.JWT_TOKEN.REFRESH,
   });
 
   const user = await userValidation.throwErrorIfUserDoesNotExist(decoded.id);
@@ -203,9 +216,10 @@ exports.refresh = async (refreshToken) => {
 exports.changePassword = async (payload) => {
   const validatedPayload = joi.validate(payload, joiSchema.changePassword);
 
-  const userPassword = await userRepository.getUserPasswordById(validatedPayload.id);
+  const currentPassword = await userRepository.getUserPasswordById(validatedPayload.id);
 
-  await authValidation.throwErrorIfPasswordIncorrect(validatedPayload.oldPassword, userPassword);
+  await authValidation.throwErrorIfPasswordIncorrect(validatedPayload.oldPassword, currentPassword);
+  await authValidation.throwErrorIfPasswordsAreSame(validatedPayload.newPassword, currentPassword);
 
   const salt = await bcrypt.genSalt(10);
   const hashedPassword = await bcrypt.hash(validatedPayload.newPassword, salt);
@@ -215,6 +229,52 @@ exports.changePassword = async (payload) => {
   return userRepository.updateUserById(validatedPayload.id, updatePayload);
 };
 
-exports.forgotPassword = async (payload) => {};
+exports.forgotPassword = async (payload) => {
+  const validatedPayload = joi.validate(payload, joiSchema.forgotPassword);
 
-exports.resetPasseord = async (payload) => {};
+  const user = await userRepository.getUserByEmail(validatedPayload.email);
+
+  if (user && user?.isActive && user?.status === STATUSES.USER.ACTIVE) {
+    const token = await tokenService.createToken({
+      type: TYPES.TOKEN.PASSWORD_RESET,
+      key: String(user?._id),
+      bytes: 32,
+      maxAttempts: 1,
+      maxResendCount: 0,
+      expiresIn: env.TTL.PASSWORD_RESET,
+    });
+
+    await emailService.sendPasswordResetEmail({
+      email: user?.email,
+      name: user?.name,
+      token,
+    });
+  }
+
+  return {
+    message: `If an account exists with ${validatedPayload.email}, a password reset link will be sent.`,
+  };
+};
+
+exports.resetPassword = async (payload) => {
+  const validatedPayload = joi.validate(payload, joiSchema.resetPassword);
+
+  authValidation.throwErrorIfPasswordsAreNotSame(validatedPayload.newPassword, validatedPayload.confirmPassword);
+
+  await tokenService.verifyToken({
+    type: TYPES.TOKEN.PASSWORD_RESET,
+    token: validatedPayload.token,
+  });
+
+  const salt = await bcrypt.genSalt(10);
+  const hashedPassword = await bcrypt.hash(validatedPayload.newPassword, salt);
+
+  await userService.updateUser({
+    id: 123,
+    password: hashedPassword,
+  });
+
+  return {
+    message: "Password has been reset successfully. Please log in again.",
+  };
+};

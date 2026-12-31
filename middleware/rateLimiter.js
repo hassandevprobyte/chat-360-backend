@@ -7,6 +7,9 @@ const env = require("../config/env");
 // Configs
 const redis = require("../config/redis");
 
+// Commons
+const { RATE_LIMITER } = require("../common/constants");
+
 if (redis.isRedisDisabled()) {
   console.log("Rate limiting is using the in-memory store because Redis is unavailable".bgYellow.black);
 }
@@ -24,13 +27,7 @@ const buildStore = (prefix) => {
   });
 };
 
-const handler = (req, res) => {
-  res.status(429).json({
-    message: "Too many requests. Please slow down.",
-  });
-};
-
-exports.createLimiter = ({ windowMs, max, prefix, keyGenerator, skip = () => false }) => {
+const createLimiter = ({ windowMs, max, prefix, keyGenerator, skip = () => false, message = "Too many requests. Please slow down." }) => {
   return rateLimit({
     windowMs,
     max,
@@ -38,70 +35,153 @@ exports.createLimiter = ({ windowMs, max, prefix, keyGenerator, skip = () => fal
     legacyHeaders: false,
     store: buildStore(prefix),
     keyGenerator,
-    handler,
     skip,
+    handler: (req, res) => {
+      res.status(429).json({ message });
+    },
   });
 };
 
-exports.apiLimiter = exports.createLimiter({
+// API Limiter
+exports.apiIpLimiter = createLimiter({
   windowMs: env.RATE_LIMIT.WINDOW_MS,
   max: env.RATE_LIMIT.MAX,
-  prefix: "api",
+  prefix: RATE_LIMITER.PREFIX.API_IP,
   keyGenerator: (req) => {
-    return req?.context?.user ? `u:${req?.context?.user?._id}` : `ip:${ipKeyGenerator(req?.ip)}`;
+    return `ip:${ipKeyGenerator(req?.ip)}`;
   },
 });
 
-exports.authLimiter = exports.createLimiter({
+exports.apiUserLimiter = createLimiter({
+  windowMs: env.RATE_LIMIT.WINDOW_MS,
+  max: env.RATE_LIMIT.MAX,
+  prefix: RATE_LIMITER.PREFIX.API_USER,
+  keyGenerator: (req) => {
+    return `u:${req.context.user._id}`;
+  },
+  skip: (req) => !req.context?.user,
+});
+
+// Auth Limiter
+exports.authIpLimiter = createLimiter({
   windowMs: env.AUTH_RATE_LIMIT.WINDOW_MS,
   max: env.AUTH_RATE_LIMIT.MAX,
-  prefix: "auth",
+  prefix: RATE_LIMITER.PREFIX.AUTH_IP,
   keyGenerator: (req) => {
-    const email = req?.body?.email ? String(req?.body?.email).trim().toLowerCase() : "anon";
+    return `ip:${ipKeyGenerator(req?.ip)}`;
+  },
+  skip: (req) => RATE_LIMITER.SKIP_PATH.AUTH.includes(req.path),
+});
 
-    return `${ipKeyGenerator(req?.ip)}:${email}`;
+exports.authAccountLimiter = createLimiter({
+  windowMs: env.AUTH_RATE_LIMIT.WINDOW_MS,
+  max: env.AUTH_RATE_LIMIT.MAX,
+  prefix: RATE_LIMITER.PREFIX.AUTH_ACCOUNT,
+  keyGenerator: (req) => {
+    const email = String(req?.body?.email || "anon")
+      .trim()
+      .toLowerCase();
+
+    return `${ipKeyGenerator(req.ip)}:${email}`;
+  },
+  skip: (req) => RATE_LIMITER.SKIP_PATH.AUTH.includes(req.path),
+});
+
+exports.authEmailLimiter = createLimiter({
+  windowMs: env.AUTH_RATE_LIMIT.WINDOW_MS,
+  max: env.AUTH_RATE_LIMIT.MAX,
+  prefix: RATE_LIMITER.PREFIX.AUTH_EMAIL,
+  keyGenerator: (req) => {
+    const email = String(req?.body?.email || "anon")
+      .trim()
+      .toLowerCase();
+
+    return `email:${email}`;
+  },
+  skip: (req) => RATE_LIMITER.SKIP_PATH.AUTH.includes(req.path),
+});
+
+exports.authRefreshLimiter = createLimiter({
+  windowMs: env.AUTH_RATE_LIMIT.WINDOW_MS,
+  max: env.AUTH_RATE_LIMIT.MAX,
+  prefix: RATE_LIMITER.PREFIX.AUTH_REFRESH,
+  keyGenerator: (req) => {
+    return `ip:${ipKeyGenerator(req.ip)}`;
   },
 });
 
-exports.publicLimiter = exports.createLimiter({
+// Public Limiter
+exports.publicIpLimiter = createLimiter({
   windowMs: env.PUBLIC_RATE_LIMIT.WINDOW_MS,
   max: env.PUBLIC_RATE_LIMIT.MAX,
-  prefix: "public",
+  prefix: RATE_LIMITER.PREFIX.PUBLIC_IP,
+
   keyGenerator: (req) => {
-    if (req?.context?.visitor) {
-      return `v:${req?.context?.visitor?._id}`;
-    }
-
-    if (req?.params?.publicKey) {
-      return `w:${req?.params?.publicKey}:${ipKeyGenerator(req?.ip)}`;
-    }
-
-    return `ip:${ipKeyGenerator(req?.ip)}`;
+    return `ip:${ipKeyGenerator(req.ip)}`;
   },
 });
 
-exports.visitorMessageLimiter = exports.createLimiter({
+exports.publicVisitorLimiter = createLimiter({
+  windowMs: env.PUBLIC_RATE_LIMIT.WINDOW_MS,
+  max: env.PUBLIC_RATE_LIMIT.MAX,
+  prefix: RATE_LIMITER.PREFIX.PUBLIC_VISITOR,
+
+  keyGenerator: (req) => {
+    return `v:${req.context.visitor._id}`;
+  },
+
+  skip: (req) => !req.context?.visitor,
+});
+
+// Visitor Limiter
+exports.visitorMessageIpLimiter = createLimiter({
   windowMs: env.VISITOR_RATE_LIMIT.WINDOW_MS,
   max: env.VISITOR_RATE_LIMIT.MAX,
-  prefix: "visitor-msg",
+  prefix: RATE_LIMITER.PREFIX.VISITOR_MESSAGE_IP,
+
   keyGenerator: (req) => {
-    return req?.context?.visitor ? `v:${req?.context?.visitor?._id}` : `ip:${ipKeyGenerator(req?.ip)}`;
+    return `ip:${ipKeyGenerator(req.ip)}`;
   },
 });
 
-exports.uploadLimiter = exports.createLimiter({
+exports.visitorMessageLimiter = createLimiter({
+  windowMs: env.VISITOR_RATE_LIMIT.WINDOW_MS,
+  max: env.VISITOR_RATE_LIMIT.MAX,
+  prefix: RATE_LIMITER.PREFIX.VISITOR_MESSAGE,
+
+  keyGenerator: (req) => {
+    return `v:${req.context.visitor._id}`;
+  },
+
+  skip: (req) => !req.context?.visitor,
+});
+
+// Upload Limiter
+exports.uploadIpLimiter = createLimiter({
   windowMs: env.UPLOAD_RATE_LIMIT.WINDOW_MS,
   max: env.UPLOAD_RATE_LIMIT.MAX,
-  prefix: "upload",
+  prefix: RATE_LIMITER.PREFIX.UPLOAD_IP,
   keyGenerator: (req) => {
-    if (req?.context?.user) {
-      return `u:${req?.context?.user?._id}`;
-    }
-
-    if (req?.context?.visitor) {
-      return `v:${req?.context?.visitor?._id}`;
-    }
-
-    return `ip:${ipKeyGenerator(req?.ip)}`;
+    return `ip:${ipKeyGenerator(req.ip)}`;
   },
+});
+
+exports.uploadUserLimiter = createLimiter({
+  windowMs: env.UPLOAD_RATE_LIMIT.WINDOW_MS,
+  max: env.UPLOAD_RATE_LIMIT.MAX,
+  prefix: RATE_LIMITER.PREFIX.UPLOAD_USER,
+  keyGenerator: (req) => {
+    return `u:${req.context.user._id}`;
+  },
+  skip: (req) => !req.context?.user,
+});
+
+exports.uploadVisitorLimiter = createLimiter({
+  windowMs: env.UPLOAD_RATE_LIMIT.WINDOW_MS,
+  max: env.UPLOAD_RATE_LIMIT.MAX,
+  prefix: RATE_LIMITER.PREFIX.UPLOAD_VISITOR,
+  keyGenerator: (req) => {
+    return `v:${req.context.visitor._id}`;
+  },
+  skip: (req) => !req.context?.visitor,
 });

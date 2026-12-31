@@ -134,3 +134,31 @@ exports.changePassword = asyncHandler(async (req, res) => {
 
   res.status(200).json(user);
 });
+
+// @desc    Register user
+// @route   POST /api/v1/auth/forgot-password
+// @access  Public
+exports.forgotPassword = asyncHandler(async (req, res) => {
+  const payload = {
+    email: req.body.email,
+  };
+
+  const data = await authService.forgotPassword(payload);
+
+  res.status(200).json(data);
+});
+
+// @desc    Register user
+// @route   POST /api/v1/auth/reset-password
+// @access  Public
+exports.resetPassword = asyncHandler(async (req, res) => {
+  const payload = {
+    token: req.query.token,
+    newPassword: req.body.newPassword,
+    confirmPassword: req.body.confirmPassword,
+  };
+
+  const data = await authService.resetPassword(payload);
+
+  res.status(200).json(data);
+});
