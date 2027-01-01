@@ -10,6 +10,9 @@ const webhookSubscriptionValidation = require("./webhookSubscription.validation"
 const workspaceValidation = require("../workspace/workspace.validation");
 const websiteValidation = require("../website/website.validation");
 
+// Helpers
+const webhookSubscriptionHelpers = require("./webhookSubscription.helper");
+
 // Commons
 const generators = require("../../common/generators");
 const encryption = require("../../common/utils/encryption");
@@ -57,7 +60,9 @@ exports.createWebhookSubscription = async (payload) => {
   validatedPayload.url = sanitize.safePageUrl(validatedPayload.url);
   validatedPayload.secret = encryption.encrypt(secret);
 
-  return webhookSubscriptionRepository.createWebhookSubscription(validatedPayload);
+  const webhookSubscription = await webhookSubscriptionRepository.createWebhookSubscription(validatedPayload);
+
+  return webhookSubscriptionHelpers.transformWebhookSubscription(webhookSubscription, secret);
 };
 
 exports.updateWebhookSubscription = async (payload) => {

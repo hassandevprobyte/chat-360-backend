@@ -41,7 +41,6 @@ module.exports = async (job) => {
       "content-type": "application/json",
       accept: "application/json",
       "user-agent": `${env.APP_NAME}-webhooks/1.0`,
-
       [`x-${env.APP_NAME}-id`]: eventId,
       [`x-${env.APP_NAME}-event`]: event,
       [`x-${env.APP_NAME}-signature`]: signature,
@@ -49,11 +48,8 @@ module.exports = async (job) => {
     body,
   });
 
-  await response.body?.cancel();
-
-  // Thrown so the queue tries again
   if (!response.ok) {
-    throw new Error(`Webhook delivery failed with HTTP status ${response.status}`);
+    throw new Error(`Webhook delivery failed with HTTP status ${response.status}: ${response.body}`);
   }
 
   return {

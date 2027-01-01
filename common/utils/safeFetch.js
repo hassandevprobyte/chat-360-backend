@@ -88,12 +88,13 @@ module.exports = async (url, options = {}) => {
       signal: options.signal || AbortSignal.timeout(REQUEST_TIMEOUT),
     });
 
-    await response.body?.cancel();
+    const body = await response.text();
 
     return {
       ok: response.ok,
       status: response.status,
       statusText: response.statusText,
+      body,
     };
   } finally {
     await dispatcher.close();
