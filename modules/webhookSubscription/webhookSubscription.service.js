@@ -52,7 +52,7 @@ exports.createWebhookSubscription = async (payload) => {
     websiteValidation.throwErrorIfWebsiteDoesNotExistInContextOfWorkspace(validatedPayload.website, validatedPayload.workspace),
   ]);
 
-  const secret = generators.generateRandomToken({ prefix: "webhook", bytes: 128, encoding: "base64url" });
+  const secret = generators.generateRandomToken({ prefix: "webhook", bytes: 64, encoding: "base64url" });
 
   validatedPayload.url = sanitize.safePageUrl(validatedPayload.url);
   validatedPayload.secret = encryption.encrypt(secret);

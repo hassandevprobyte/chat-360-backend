@@ -8,7 +8,7 @@ exports.getUserById = Joi.string().required();
 exports.baseSchema = Joi.object({
   name: Joi.string().lowercase().trim().min(2).max(255),
   email: Joi.string().email().lowercase().trim().min(2).max(255),
-  password: Joi.string().empty(""),
+  password: Joi.string().min(8).max(72).empty(""),
   role: Joi.string().valid(...Object.values(PLATFORM_ROLES)),
   status: Joi.string().valid(...Object.values(STATUSES.USER)),
   isActive: Joi.boolean(),

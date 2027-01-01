@@ -13,7 +13,7 @@ router.post("/login", authIpLimiter, authAccountLimiter, authEmailLimiter, authC
 router.get("/refresh", authRefreshLimiter, authController.refresh);
 router.post("/logout", authController.logout);
 
-router.post("/forgot-password", authIpLimiter, authController.forgotPassword);
+router.post("/forgot-password", authIpLimiter, authAccountLimiter, authEmailLimiter, authController.forgotPassword);
 router.patch("/reset-password", authIpLimiter, authController.resetPassword);
 
 router.post("/verify-email", protect, authIpLimiter, authController.verifyEmail);

@@ -259,17 +259,14 @@ exports.forgotPassword = async (payload) => {
 exports.resetPassword = async (payload) => {
   const validatedPayload = joi.validate(payload, joiSchema.resetPassword);
 
-  const userId = await tokenService.verifyToken({
+  const { key } = await tokenService.verifyToken({
     type: TYPES.TOKEN.PASSWORD_RESET,
     token: validatedPayload.token,
   });
 
-  const salt = await bcrypt.genSalt(10);
-  const hashedPassword = await bcrypt.hash(validatedPayload.newPassword, salt);
-
   await userService.updateUser({
-    id: userId,
-    password: hashedPassword,
+    id: key,
+    password: validatedPayload.newPassword,
   });
 
   return {
